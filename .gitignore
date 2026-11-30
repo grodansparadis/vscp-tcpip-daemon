@@ -52,3 +52,6 @@ cmake-includes/
 # CI Debian package build output (scripts/ci/build-deb.sh)
 /build-deb/
 /dist/
+
+# Built by the vscphelper unit tests, not to be committed
+tests/vscphelper/test_vscphelper
