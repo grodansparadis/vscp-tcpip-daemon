@@ -1,7 +1,16 @@
 // End-to-end TLS test using the VSCP remote TCP interface implementation.
+//
+// The daemon gets a self-signed certificate made for each run (for
+// 127.0.0.1 and localhost, valid for a day), unless a certificate and key
+// are given on the command line.
 
 #include <vscpremotetcpif.h>
 #include <sodium.h>
+
+#include <openssl/evp.h>
+#include <openssl/pem.h>
+#include <openssl/x509.h>
+#include <openssl/x509v3.h>
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -16,9 +25,12 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <tuple>
+#include <utility>
 
 namespace {
 
@@ -50,6 +62,100 @@ std::string passwordHash(const std::string& password)
     }
     return hash;
 }
+
+/// A file written by OpenSSL with a FILE* (closed when it goes out of scope)
+struct PemFile {
+    explicit PemFile(const std::string& path) : file(std::fopen(path.c_str(), "w"))
+    {
+        if (!file) {
+            throw std::runtime_error("unable to write " + path);
+        }
+    }
+    ~PemFile() { std::fclose(file); }
+    FILE* file;
+};
+
+/*!
+  Make a self-signed certificate and its private key (EC P-256) for
+  127.0.0.1 and localhost, valid for a day, as PEM files in folder.
+  Returns the paths of the certificate and the key.
+*/
+std::pair<std::string, std::string> makeCertificate(const std::string& folder)
+{
+    std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)> key(EVP_EC_gen("P-256"), EVP_PKEY_free);
+    std::unique_ptr<X509, decltype(&X509_free)> cert(X509_new(), X509_free);
+    if (!key || !cert) {
+        throw std::runtime_error("unable to create a test key or certificate");
+    }
+
+    X509_set_version(cert.get(), 2); // X.509 v3 (extensions)
+    ASN1_INTEGER_set(X509_get_serialNumber(cert.get()), 1);
+    X509_gmtime_adj(X509_getm_notBefore(cert.get()), -60);
+    X509_gmtime_adj(X509_getm_notAfter(cert.get()), 24 * 60 * 60);
+    X509_set_pubkey(cert.get(), key.get());
+
+    X509_NAME* name = X509_get_subject_name(cert.get());
+    X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC,
+                               reinterpret_cast<const unsigned char*>("localhost"), -1, -1, 0);
+    X509_set_issuer_name(cert.get(), name); // Self-signed
+
+    X509V3_CTX context;
+    X509V3_set_ctx_nodb(&context);
+    X509V3_set_ctx(&context, cert.get(), cert.get(), nullptr, nullptr, 0);
+    for (const auto& [nid, value] : { std::pair<int, const char*>{ NID_subject_alt_name, "IP:127.0.0.1,DNS:localhost" },
+                                      std::pair<int, const char*>{ NID_basic_constraints, "critical,CA:FALSE" },
+                                      std::pair<int, const char*>{ NID_ext_key_usage, "serverAuth" } }) {
+        X509_EXTENSION* extension = X509V3_EXT_conf_nid(nullptr, &context, nid, value);
+        if (!extension || !X509_add_ext(cert.get(), extension, -1)) {
+            X509_EXTENSION_free(extension);
+            throw std::runtime_error("unable to add a certificate extension");
+        }
+        X509_EXTENSION_free(extension);
+    }
+    if (!X509_sign(cert.get(), key.get(), EVP_sha256())) {
+        throw std::runtime_error("unable to sign the test certificate");
+    }
+
+    const std::string certificatePath = folder + "/server.crt";
+    const std::string keyPath         = folder + "/server.key";
+    {
+        PemFile out(certificatePath);
+        if (!PEM_write_X509(out.file, cert.get())) {
+            throw std::runtime_error("unable to write the test certificate");
+        }
+    }
+    {
+        PemFile out(keyPath);
+        if (!PEM_write_PrivateKey(out.file, key.get(), nullptr, nullptr, 0, nullptr, nullptr)) {
+            throw std::runtime_error("unable to write the test key");
+        }
+    }
+    return { certificatePath, keyPath };
+}
+
+/// A folder in /tmp, removed at the end unless VSCP_KEEP_TEMP is set
+class TempFolder {
+  public:
+    explicit TempFolder(const char* prefix)
+    {
+        std::string folderTemplate = std::string("/tmp/") + prefix + "-XXXXXX";
+        if (!mkdtemp(folderTemplate.data())) {
+            throw std::runtime_error("mkdtemp failed");
+        }
+        m_path = folderTemplate;
+    }
+    ~TempFolder()
+    {
+        if (!std::getenv("VSCP_KEEP_TEMP")) {
+            std::error_code ignored;
+            std::filesystem::remove_all(m_path, ignored);
+        }
+    }
+    const std::string& path() const { return m_path; }
+
+  private:
+    std::string m_path;
+};
 
 class Daemon {
   public:
@@ -222,8 +328,9 @@ void checkTlsConnection(const Daemon& daemon, const std::string& certificate)
 
 int main(int argc, char** argv)
 {
-    if (argc != 4) {
-        std::cerr << "usage: " << argv[0] << " <vscpd> <certificate> <private-key>\n";
+    if ((argc != 2) && (argc != 4)) {
+        std::cerr << "usage: " << argv[0] << " <vscpd> [<certificate> <private-key>]\n"
+                  << "Without a certificate and key a self-signed one is made for the test.\n";
         return 2;
     }
     signal(SIGPIPE, SIG_IGN);
@@ -233,8 +340,16 @@ int main(int argc, char** argv)
     }
     try {
         const std::string executable = std::filesystem::absolute(argv[1]).string();
-        const std::string certificate = std::filesystem::absolute(argv[2]).string();
-        const std::string key = std::filesystem::absolute(argv[3]).string();
+        TempFolder certFolder("vscpd-tls-test-cert");
+        std::string certificate;
+        std::string key;
+        if (4 == argc) {
+            certificate = std::filesystem::absolute(argv[2]).string();
+            key         = std::filesystem::absolute(argv[3]).string();
+        }
+        else {
+            std::tie(certificate, key) = makeCertificate(certFolder.path());
+        }
         Daemon daemon(executable, certificate, key);
         checkTlsConnection(daemon, certificate);
         std::cout << "TLS remote TCP test passed\n";

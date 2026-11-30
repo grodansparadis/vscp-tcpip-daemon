@@ -51,12 +51,8 @@ if(NOT WIN32)
     target_link_libraries(tlsremote_test PRIVATE vscpd_test_objects)
     target_compile_definitions(tlsremote_test PRIVATE MG_TLS=MG_TLS_OPENSSL)
     add_dependencies(tlsremote_test vscpd)
-    add_test(NAME tlsremote
-        COMMAND tlsremote_test
-                $<TARGET_FILE:vscpd>
-                "${PROJECT_SOURCE_DIR}/install/certs/tcpip_server.crt"
-                "${PROJECT_SOURCE_DIR}/install/certs/tcpip_server.key"
-    )
+    # The test makes its own self-signed certificate for each run
+    add_test(NAME tlsremote COMMAND tlsremote_test $<TARGET_FILE:vscpd>)
     set_tests_properties(tlsremote PROPERTIES TIMEOUT 120)
 
     find_package(Python3 COMPONENTS Interpreter)

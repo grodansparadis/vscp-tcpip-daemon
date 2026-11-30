@@ -116,8 +116,10 @@ enables the rights test. Set `VSCP_KEEP_TEMP=1` to keep the temporary daemon
 folder, including `vscpd.log`, after a run.
 
 The `tlsremote` CTest uses `vscpremotetcpif.cpp` and `vscpremotetcpif.h` from
-the fetched VSCP source. It starts a TLS-enabled daemon with the certificates
-in `install/certs/`, then checks explicit TLS mode, the `stcp://` endpoint
+the fetched VSCP source. It makes a self-signed certificate for the run (for
+127.0.0.1 and localhost, valid for a day; `tlsremote_test <vscpd> <certificate>
+<private-key>` uses your own instead), starts a TLS-enabled daemon with it,
+then checks explicit TLS mode, the `stcp://` endpoint
 prefix, authenticated `NOOP` and `VERSION` commands, and that a plain TCP
 connection to the TLS port is rejected.
 
