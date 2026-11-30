@@ -7,6 +7,7 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- vscp pinned to dcc86c52 (it was d75d4f5c, 32 commits behind vscp master)
 - The CMake build folder cmake-includes/, committed by mistake (1720 files, among them a whole copy of vscp), is removed from git and ignored
 - Level II drivers get the GUID from their configuration (`guid`) in `VSCPOpen`, as in vscp-mqtt-daemon. It was all zeros
 - Connection statistics over UDP, off by default: `-u host:port` sends a JSON datagram on every client connect and disconnect (address, TLS, duration, bytes and events in/out, user, failed logins). Collector in tools/vscp-stats-collector.py, docs in docs/statistics_udp.md, test in tests/stats_udp
