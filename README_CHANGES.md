@@ -7,6 +7,7 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Level II drivers get the GUID from their configuration (`guid`) in `VSCPOpen`, as in vscp-mqtt-daemon. It was all zeros
 - Connection statistics over UDP, off by default: `-u host:port` sends a JSON datagram on every client connect and disconnect (address, TLS, duration, bytes and events in/out, user, failed logins). Collector in tools/vscp-stats-collector.py, docs in docs/statistics_udp.md, test in tests/stats_udp
 
 ## v26.11.118 - 2026-11-16

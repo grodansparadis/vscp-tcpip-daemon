@@ -474,9 +474,9 @@ The format of this file is up to the driver creator. JSON format is most common 
 
 ###  guid :id=config-level2-driver-guid
 
-__Must be set to a unique and valid GUID.**
+**Must be set to a unique and valid GUID.**
 
-The GUID that the driver will use for it's interface.
+The GUID that the driver will use for its interface. It is given to the driver when it is opened (the `pguid` argument of `VSCPOpen`) and the daemon sets it on events from the driver that have no GUID of their own (bytes 0-13 zero), keeping the two least significant (nickname) bytes of the event.
 
 
 [filename](./bottom_copyright.md ':include')

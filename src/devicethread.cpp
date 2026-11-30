@@ -594,10 +594,12 @@ deviceThread(void* pdata)
         spdlog::debug("{}: Discovered all methods\n",
                       pDevItem->getName().c_str());
 
-        // Open up the driver
+        // Open up the driver with the GUID from its configuration ("guid"),
+        // as vscp-mqtt-daemon does
+        cguid drvGuid = pDevItem->getInterfaceGUID();
         pDevItem->setOpenHandle(pDevItem->getProcVSCPOpen()(
           pDevItem->getConfigurationString().c_str(),
-          pDevItem->getDriverGuid().getGUID()));
+          drvGuid.getGUID()));
 
         if (0 == pDevItem->getOpenHandle()) {
             // Free the library
