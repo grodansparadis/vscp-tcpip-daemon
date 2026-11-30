@@ -47,7 +47,7 @@
 build/
 build_cmake_test/
 cmake/_deps/
-cmake-includes/_deps/
+cmake-includes/
 
 # CI Debian package build output (scripts/ci/build-deb.sh)
 /build-deb/

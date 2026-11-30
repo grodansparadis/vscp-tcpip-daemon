@@ -1,8 +1,0 @@
-build/
-*.o
-*.a
-unittest
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile

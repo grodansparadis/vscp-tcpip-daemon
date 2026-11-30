@@ -1,3 +1,0 @@
-This application show how to conect to a VSCP TCP/IP server 
-using either the direct vscptcpip.cpp class or the indirect 
-canalsuperwrapper.cpp class.
