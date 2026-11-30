@@ -7,6 +7,7 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- The CMake build output committed in cmake/ (227 files: CMakeCache.txt, CMakeFiles/, Makefiles, CPack configs, compile_commands.json) is removed from git and ignored; cmake/Findspdlog.cmake, the one module there, stays
 - Removed tests/vscphelper (a copy of the vscp helper library tests from the legacy code; nothing built or ran them here)
 - Removed tests/vscphelper/test_vscphelper, a compiled test program that came with the legacy code (nothing builds or runs tests/vscphelper here); it is ignored now
 - Linux CI (Ubuntu 22.04 and 24.04) builds and runs the tests before packaging, also the Python binary server suite

@@ -46,7 +46,11 @@
 
 build/
 build_cmake_test/
-cmake/_deps/
+# cmake/ holds the CMake modules (Findspdlog.cmake, on CMAKE_MODULE_PATH);
+# anything else there is output from configuring a build in cmake/. Add a
+# !cmake/<module>.cmake line for each new module.
+cmake/*
+!cmake/Findspdlog.cmake
 cmake-includes/
 
 # CI Debian package build output (scripts/ci/build-deb.sh)
