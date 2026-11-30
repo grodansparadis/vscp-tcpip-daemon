@@ -7,6 +7,7 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Removed tests/vscphelper (a copy of the vscp helper library tests from the legacy code; nothing built or ran them here)
 - Removed tests/vscphelper/test_vscphelper, a compiled test program that came with the legacy code (nothing builds or runs tests/vscphelper here); it is ignored now
 - Linux CI (Ubuntu 22.04 and 24.04) builds and runs the tests before packaging, also the Python binary server suite
 - The tlsremote test makes its own self-signed certificate for each run. It used install/certs/tcpip_server.crt and .key, which were removed in 5d7a6b5, so it could not pass
