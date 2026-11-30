@@ -33,17 +33,24 @@ jobs:
             libssl-dev libexpat1-dev zlib1g-dev \
             libcurl4-openssl-dev \
             libmosquitto-dev libsystemd-dev libsodium-dev \
-            rpm
+            rpm \
+            python3-cryptography python3-nacl
 
       - name: Configure (CMake)
         run: |
           cmake -S . -B build \
             -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DVSCPD_ENABLE_SYSTEMD=ON
+            -DVSCPD_ENABLE_SYSTEMD=ON \
+            -DVSCPD_BUILD_TESTS=ON
 
       - name: Build
         run: cmake --build build --parallel $(nproc)
+
+      # Unit tests and tests against a running daemon (binary protocol, TLS,
+      # and the Python binary server suite; python3-cryptography/-nacl above)
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --parallel $(nproc)
 
       - name: Package (DEB + RPM + TGZ)
         working-directory: build

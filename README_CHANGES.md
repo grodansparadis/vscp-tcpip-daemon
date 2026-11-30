@@ -7,6 +7,7 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Linux CI (Ubuntu 22.04 and 24.04) builds and runs the tests before packaging, also the Python binary server suite
 - The tlsremote test makes its own self-signed certificate for each run. It used install/certs/tcpip_server.crt and .key, which were removed in 5d7a6b5, so it could not pass
 - vscp pinned to dcc86c52 (it was d75d4f5c, 32 commits behind vscp master)
 - The CMake build folder cmake-includes/, committed by mistake (1720 files, among them a whole copy of vscp), is removed from git and ignored
