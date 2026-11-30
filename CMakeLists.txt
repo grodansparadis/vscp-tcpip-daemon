@@ -172,6 +172,7 @@ set(VSCPD_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/devicethread.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/devicelist.cpp"    
     "${CMAKE_CURRENT_SOURCE_DIR}/src/clientlist.cpp" 
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/vscp-stats-udp.cpp"
     "${vscp_SOURCE_DIR}/src/vscp/common/guid.cpp"
     "${vscp_SOURCE_DIR}/src/vscp/common/vscphelper.cpp"
     "${vscp_SOURCE_DIR}/src/vscp/common/vscpdatetime.cpp"

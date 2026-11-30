@@ -58,9 +58,12 @@
 #include <vscp.h>
 #include <vscpdatetime.h>
 
+#include <cstdint>
 #include <deque>
 #include <functional>
 #include <list>
+#include <string>
+#include <vector>
 
 /// Forward declarations for classes and structs used in CClientItem
 class CControlObject;
@@ -413,6 +416,44 @@ class CClientItem {
     // Clear session id
     void clearSessionId(void) { m_sid.clear(); };
 
+    /*!
+        Connection data for the statistics datagrams (see vscp-stats-udp.h).
+        Only used by the TCP/IP server thread.
+    */
+    struct ConnectionStats {
+        int64_t connectedAtMs = 0;   ///< Time of connect (ms since epoch)
+        std::string remoteAddress;   ///< Client address
+        unsigned remotePort = 0;     ///< Client port
+        unsigned localPort  = 0;     ///< Server port the client connected to
+        bool tls            = false; ///< Connected to a TLS listener
+        uint64_t bytesIn    = 0;     ///< Bytes received from the client
+        uint64_t bytesOut   = 0;     ///< Bytes sent to the client
+        uint64_t eventsOut  = 0;     ///< Events delivered to the client
+        unsigned loginFailures = 0;  ///< Failed login attempts
+
+        /// The first failed logins: user name and reason
+        struct LoginFailure {
+            std::string user;
+            std::string reason; ///< "unknown-user", "wrong-password", "host-denied"
+        };
+        std::vector<LoginFailure> failures;
+    };
+
+    ConnectionStats& getConnectionStats(void) { return m_connStats; };
+
+    /*!
+        Note a failed login for the statistics
+        @param user User name that was tried (cut to 64 characters)
+        @param reason "unknown-user", "wrong-password" or "host-denied"
+    */
+    void recordLoginFailure(const std::string& user, const char* reason)
+    {
+        m_connStats.loginFailures++;
+        if (m_connStats.failures.size() < 5) {
+            m_connStats.failures.push_back({ user.substr(0, 64), reason });
+        }
+    };
+
     /// Get status (reference)
     canalStatus& getStatus(void) { return m_status; };
 
@@ -547,6 +588,9 @@ class CClientItem {
 
     /// Channel statistics
     canalStatistics m_statistics;
+
+    /// Connection data for the statistics datagrams
+    ConnectionStats m_connStats;
 
     /// Event to indicate that there is an event to send
 #ifdef WIN32

@@ -1082,6 +1082,9 @@ CTcpipSrv::handleBinaryFrame(struct mg_connection* conn,
             client->setReceiveLoop(false);
             client->setUserItem(
               m_pCtrlObj->getUserList().getUser(username.c_str()));
+            if (nullptr == client->getUserItem()) {
+                client->recordLoginFailure(username, "unknown-user");
+            }
             client->setBinaryLoginDeadline(mg_millis() + 30000);
             if (colon != std::string::npos) {
                 {
@@ -2168,6 +2171,7 @@ CTcpipSrv::sendOneEventFromQueue(struct mg_connection* conn, bool bStatusMsg)
             spdlog::error("sendOneEventFromQueue: failed to send event");
             return false;
         }
+        pClientItem->getConnectionStats().eventsOut++;
     }
     else {
         if (bStatusMsg) {
@@ -2794,6 +2798,7 @@ CTcpipSrv::handleClientUser(struct mg_connection* conn)
     auto pUserItem =
       m_pCtrlObj->getUserList().getUser(getCurrentCommand().c_str());
     if (nullptr == pUserItem) {
+        pClientItem->recordLoginFailure(getCurrentCommand(), "unknown-user");
         write(conn, MSG_PARAMETER_ERROR, strlen(MSG_PARAMETER_ERROR));
         return;
     }
@@ -2871,6 +2876,7 @@ CTcpipSrv::handleClientPassword(struct mg_connection* conn)
                           (const char*)pUserItem->getUserName().c_str());
 
         spdlog::error("%s", strErr.c_str());
+        pClientItem->recordLoginFailure(pUserItem->getUserName(), "wrong-password");
         write(conn, MSG_PASSWORD_ERROR, strlen(MSG_PASSWORD_ERROR));
 
         // Remove the user
@@ -2901,6 +2907,7 @@ CTcpipSrv::handleClientPassword(struct mg_connection* conn)
                           (const char*)remoteaddr.c_str());
 
         spdlog::error("%s", strErr.c_str());
+        pClientItem->recordLoginFailure(pUserItem->getUserName(), "host-denied");
         write(conn, MSG_INVALID_REMOTE_ERROR, strlen(MSG_INVALID_REMOTE_ERROR));
         return false;
     }
@@ -3720,6 +3727,49 @@ CTcpipSrv::handleClientHelp(struct mg_connection* conn)
 }
 
 ///////////////////////////////////////////////////////////////////////////////
+// Connection statistics (sent over UDP when enabled with -u)
+//
+
+/// Open TCP/IP client connections (only changed by the server thread)
+static int s_openConnections = 0;
+
+/// Send the "disconnect" datagram for a client about to be removed
+static void
+sendDisconnectStatistics(CControlObject* pobj, CClientItem* pClientItem)
+{
+    CClientItem::ConnectionStats& stats = pClientItem->getConnectionStats();
+    const int64_t now                   = CStatsUdp::nowMs();
+    CUserItemPtr pUser                  = pClientItem->getUserItem();
+
+    nlohmann::json failures = nlohmann::json::array();
+    for (const auto& f : stats.failures) {
+        failures.push_back({ { "user", f.user }, { "reason", f.reason } });
+    }
+
+    nlohmann::json fields = {
+        { "client-id", pClientItem->getClientID() },
+        { "remote-address", stats.remoteAddress },
+        { "remote-port", stats.remotePort },
+        { "local-port", stats.localPort },
+        { "connected-at", CStatsUdp::isoTime(stats.connectedAtMs) },
+        { "duration-ms", (stats.connectedAtMs > 0) ? (now - stats.connectedAtMs) : 0 },
+        { "bytes-in", stats.bytesIn },
+        { "bytes-out", stats.bytesOut },
+        { "events-in", pClientItem->getStatistics().cntReceiveFrames },
+        { "events-out", stats.eventsOut },
+        { "tls", stats.tls },
+        { "user", (nullptr != pUser) ? pUser->getUserName() : std::string() },
+        { "authenticated", pClientItem->isAuthenticated() },
+        { "login-failures", stats.loginFailures },
+        { "failed-logins", failures },
+        { "binary-mode", pClientItem->isBinaryMode() },
+        { "binary-encryption", pClientItem->getBinaryEncryption() },
+        { "connections", s_openConnections }
+    };
+    pobj->m_statsUdp.send("disconnect", fields);
+}
+
+///////////////////////////////////////////////////////////////////////////////
 // tcpip_event_handler
 //
 // Handle TCP/IP events for the server
@@ -3830,6 +3880,26 @@ tcpip_event_handler(struct mg_connection* conn, int ev, void* ev_data)
                      remote_address,
                      port);
 
+        // Statistics
+        {
+            CClientItem::ConnectionStats& stats = newClient->getConnectionStats();
+            stats.connectedAtMs                 = CStatsUdp::nowMs();
+            stats.remoteAddress                 = remote_address;
+            stats.remotePort                    = port;
+            stats.localPort                     = mg_ntohs(conn->loc.port);
+            stats.tls = (listenerContext != nullptr) && listenerContext->tls;
+            s_openConnections++;
+            if (pobj->m_statsUdp.isEnabled()) {
+                pobj->m_statsUdp.send("connect",
+                                      { { "client-id", newClient->getClientID() },
+                                        { "remote-address", stats.remoteAddress },
+                                        { "remote-port", stats.remotePort },
+                                        { "local-port", stats.localPort },
+                                        { "tls", stats.tls },
+                                        { "connections", s_openConnections } });
+            }
+        }
+
         // Greet the new client (without the string terminators)
         mg_send(conn, MSG_WELCOME, sizeof(MSG_WELCOME) - 1);
         mg_send(conn, VSCPD_DISPLAY_VERSION, sizeof(VSCPD_DISPLAY_VERSION) - 1);
@@ -3841,7 +3911,17 @@ tcpip_event_handler(struct mg_connection* conn, int ev, void* ev_data)
     }
 
     else if (ev == MG_EV_READ) {
+        if (!conn->is_listening && (nullptr != conn->fn_data) && (nullptr != ev_data)) {
+            static_cast<CClientItem*>(conn->fn_data)->getConnectionStats().bytesIn +=
+              static_cast<uint64_t>(*static_cast<long*>(ev_data));
+        }
         server->handleIncomingData(conn);
+    }
+    else if (ev == MG_EV_WRITE) {
+        if (!conn->is_listening && (nullptr != conn->fn_data) && (nullptr != ev_data)) {
+            static_cast<CClientItem*>(conn->fn_data)->getConnectionStats().bytesOut +=
+              static_cast<uint64_t>(*static_cast<long*>(ev_data));
+        }
     }
     else if (ev == MG_EV_WAKEUP || ev == MG_EV_POLL) {
         if (ev == MG_EV_WAKEUP && conn->is_listening && !conn->is_closing) {
@@ -3871,6 +3951,14 @@ tcpip_event_handler(struct mg_connection* conn, int ev, void* ev_data)
 
         // Get client item
         CClientItem* pClientItem = static_cast<CClientItem*>(conn->fn_data);
+
+        // Statistics, before the client item is gone
+        if (nullptr != pClientItem) {
+            s_openConnections--;
+            if (pobj->m_statsUdp.isEnabled()) {
+                sendDisconnectStatistics(pobj, pClientItem);
+            }
+        }
 
         // Mark as disconnected
         if (nullptr != pClientItem) {

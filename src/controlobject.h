@@ -44,6 +44,7 @@
 #include "securemem.h"
 #include "tcpipsrv.h"
 #include "userlist.h"
+#include "vscp-stats-udp.h"
 #include <vscp.h>
 
 #include <atomic>
@@ -389,7 +390,12 @@ class CControlObject {
     */
     CTcpipSrv& getTcpipSrv() { return m_tcpipSrv; }
 
-    
+    /*!
+        Statistics sent over UDP on connect and disconnect. Disabled (no
+        collector) unless the -u command line switch is given.
+    */
+    CStatsUdp m_statsUdp;
+
 
   private:
     // This is the root folder for the VSCP daemon, it will look for

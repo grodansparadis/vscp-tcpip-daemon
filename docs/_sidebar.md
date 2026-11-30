@@ -23,6 +23,7 @@
   * [Solving problems and troubleshooting](solving_problems.md)
   * [logging](logging.md)
   * [VSCP UDP log helper](vscp_udp_log.md)
+  * [Connection statistics over UDP](statistics_udp.md)
 
 * Server/Service Discovery
   * [General](server_disovery.md)

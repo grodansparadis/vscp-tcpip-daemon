@@ -41,6 +41,9 @@ The daemon uses simple to construct, yet very capable, drivers to talk to the re
 -g
 : Print GPLv2 license notice.
 
+-u host:port
+: Send connection statistics (JSON over UDP) to a collector when a client connects or disconnects. Can be given more than once. Off by default.
+
 # SEE ALSO
 
 `uvscpd` (8)

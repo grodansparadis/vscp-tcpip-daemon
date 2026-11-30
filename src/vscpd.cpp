@@ -85,6 +85,9 @@
 int gbStopDaemon;
 bool gbDontRunAsDaemon = false;
 
+// Statistics collectors given with -u (host:port)
+static std::vector<std::string> gStatsTargets;
+
 // The default random encryption key
 uint8_t __vscp_key[32] = { 0x2d, 0xbb, 0x07, 0x9a, 0x38, 0x98, 0x5a, 0xf0, 0x0e, 0xbe, 0xef,
                            0xe2, 0x2f, 0x9f, 0xfa, 0x0e, 0x7f, 0x72, 0xdf, 0x06, 0xeb, 0xe4,
@@ -350,8 +353,13 @@ runDaemon(int argc, char **argv)
 
   gbStopDaemon = false;
 
-  while ((opt = getopt(argc, argv, "d:c:r:k:hgsv")) != -1) {
+  while ((opt = getopt(argc, argv, "d:c:r:k:u:hgsv")) != -1) {
     switch (opt) {
+      case 'u':
+        // Send connection statistics to this collector (UDP)
+        gStatsTargets.push_back(optarg);
+        break;
+
       case 's':
         gbDontRunAsDaemon = true;
         console->info("I will ***NOT*** run as a daemon! (use ctrl+c to terminate)");
@@ -426,6 +434,28 @@ runDaemon(int argc, char **argv)
 
   // Create the control object
   gpobj = new CControlObject();
+
+  // Statistics over UDP (only with -u)
+  {
+    std::string version = VSCPD_DISPLAY_VERSION;
+    if (0 == version.rfind("Version: ", 0)) {
+      version.erase(0, 9);
+    }
+    gpobj->m_statsUdp.setDaemon("vscp-tcpip-daemon", version);
+    for (const std::string &target : gStatsTargets) {
+      std::string err;
+      if (!gpobj->m_statsUdp.addTarget(target, err)) {
+        console->critical("Statistics collector -u {}: {}", target, err);
+#ifndef WIN32
+        unlink("/var/run/vscpd.pid");
+#endif
+        delete gpobj;
+        gpobj = nullptr;
+        return EXIT_FAILURE;
+      }
+      console->info("Sending connection statistics to {}", target);
+    }
+  }
 
   if (!gpobj->init(strcfgfile, rootFolder)) {
     console->critical("Can't initialize daemon. Exiting.\n");
@@ -638,7 +668,7 @@ help(char *szPrgname)
 {
   fprintf(stderr,
           "Usage: %s [-hg] [-r rootfolder] [-c config-file] [-k key] "
-          "-dd0,d1,d2...\n",
+          "[-u host:port] -dd0,d1,d2...\n",
           szPrgname);
   fprintf(stderr, "\t-h\tThis help message.\n");
   fprintf(stderr, "\t-v\tPrint version. \n");
@@ -651,4 +681,6 @@ help(char *szPrgname)
   fprintf(stderr, "\t-k\t32 byte encryption key string in hex format. \n");
   fprintf(stderr, "that should be used (default: %s).\n", VSCPD_DEFAULT_CONFIG_FILE);
   fprintf(stderr, "\t-g\tPrint GPLv2 license notice.\n");
+  fprintf(stderr, "\t-u\tSend connection statistics (JSON over UDP) to a collector at host:port\n");
+  fprintf(stderr, "\t\t([address]:port for IPv6). Can be given more than once. Off by default.\n");
 }
