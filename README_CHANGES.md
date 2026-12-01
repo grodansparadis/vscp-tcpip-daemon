@@ -7,6 +7,9 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+## v26.12.140 - 2026-12-01
+
+- Build against vscp v26.12.1.3 (was dcc86c52): `vscp_getMeasurementZone()` gives the zone (data byte 1) of CLASS2.MEASUREMENT_STR/FLOAT, it gave the subzone
 - The CMake build output committed in cmake/ (227 files: CMakeCache.txt, CMakeFiles/, Makefiles, CPack configs, compile_commands.json) is removed from git and ignored; cmake/Findspdlog.cmake, the one module there, stays
 - Removed tests/vscphelper (a copy of the vscp helper library tests from the legacy code; nothing built or ran them here)
 - Removed tests/vscphelper/test_vscphelper, a compiled test program that came with the legacy code (nothing builds or runs tests/vscphelper here); it is ignored now
