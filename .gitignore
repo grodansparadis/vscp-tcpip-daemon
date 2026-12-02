@@ -56,3 +56,6 @@ cmake-includes/
 # CI Debian package build output (scripts/ci/build-deb.sh)
 /build-deb/
 /dist/
+
+# Codacy tooling
+.codacy/

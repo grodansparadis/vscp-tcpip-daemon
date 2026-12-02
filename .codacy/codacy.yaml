@@ -1,4 +1,0 @@
-runtimes:
-    - python@3.11.11
-tools:
-    - opengrep@1.26.0
