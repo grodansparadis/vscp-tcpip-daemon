@@ -40,3 +40,5 @@
 
 * Other documentation
   *  [Documentation Site](https://docs.vscp.org)
+* [Whole manual (print)](print.md)
+* [Manual as PDF](https://github.com/grodansparadis/vscp-tcpip-daemon/releases/download/docs-latest/vscp-tcpip-daemon.pdf)

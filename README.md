@@ -167,3 +167,10 @@ components may retain their own license notices. Files copied from the
 [VSCP library](https://github.com/grodansparadis/vscp) (MIT), including the
 copy under `cmake-includes/_deps/vscp-src`, keep their MIT license, and
 `src/mustache.hpp` keeps the Boost Software License 1.0.
+
+## Manual as PDF
+
+The whole manual is available as a PDF:
+[vscp-tcpip-daemon.pdf](https://github.com/grodansparadis/vscp-tcpip-daemon/releases/download/docs-latest/vscp-tcpip-daemon.pdf) (latest, made from the docs on main).
+Every release includes the PDF manual of its own version, made by the
+**PDF manual** workflow; see [docs/tools/README.md](docs/tools/README.md).
