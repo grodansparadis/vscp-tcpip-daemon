@@ -26,9 +26,9 @@
   * [Connection statistics over UDP](statistics_udp.md)
 
 * Server/Service Discovery
-  * [General](server_disovery.md)
-  * [High end server probe](server_disovery_probe.md)
-  * [Heartbeats](server_disovery_heartbeats.md)	
+  * [General](server_discovery.md)
+  * [High end server probe](server_discovery_probe.md)
+  * [Heartbeats](server_discovery_heartbeats.md)	
 
 * Drivers
   *  [Driver Interfaces](driver_interfaces.md)
