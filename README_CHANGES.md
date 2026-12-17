@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+## v26.12.164 - 2026-12-17
+
 - A Level I driver that fails to open is logged with its name, driver file, configuration string and flags and what to check ("Failed to open driver. Will not use it! %ld [0]" printed a printf placeholder and lost the driver name); the same for Level II drivers, which also no longer leave the library loaded
 - Missing optional CANAL functions (CanalBlockingSend, CanalBlockingReceive, CanalGetDriverInfo) are debug messages, not errors
 - Manual rewritten around the VSCP Link Protocol server: the introduction, start page and setup page described the daemon as an MQTT bridge and said the Link Protocol server was no longer built in. New page "Drivers you can use" lists the VSCP drivers by purpose (CAN adapters, RS-485, other VSCP servers, Shelly/Tasmota/IKEA, Raspberry Pi hardware, decision matrix, automation, alarms, database, templates) and what each does. New overview diagram
