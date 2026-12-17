@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Releases get SHA256SUMS-debian-raspberry-pi, the checksums of the Debian and Raspberry Pi packages (bookworm, trixie)
+
 ## v26.12.154 - 2026-12-17
 
 - The password-hash tool is renamed vscp-mkpasswd (was mk_password_hash) and has a man page, vscp-mkpasswd(1). It asks for the password twice without showing it (a password on the command line can be seen in the process list and the shell history), reads it from stdin with --stdin, checks a password against a hash with --verify, and has --help and --version. The demo login and MD5 migration code in it is removed

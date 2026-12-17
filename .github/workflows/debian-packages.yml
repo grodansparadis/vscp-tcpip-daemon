@@ -110,7 +110,15 @@ jobs:
           pattern: vscpd-*
           merge-multiple: true
 
+      - name: Write SHA256SUMS for the packages
+        working-directory: dist
+        run: |
+          sha256sum *.deb > SHA256SUMS-debian-raspberry-pi
+          cat SHA256SUMS-debian-raspberry-pi
+
       - name: Attach packages to GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          files: dist/*.deb
+          files: |
+            dist/*.deb
+            dist/SHA256SUMS-debian-raspberry-pi
