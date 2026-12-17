@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+## v26.12.169 - 2026-12-17
+
 - Databases, the same as in the VSCP MQTT daemon and shared with it in /var/lib/vscp: classtypedb (/var/lib/vscp/vscp_events.sqlite3, VSCP class and type tokens) and maindb (/var/lib/vscp/vscp.sqlite3) with the discovery table of every node seen in an event. The settings were in the configuration file but not used. The package installs the class and type database from /usr/share/vscpd/database unless a newer one is in place, and makes /var/lib/vscp owned by vscp so the daemon can create the main database
 - Events from a Level I driver with blocking receive (CanalBlockingReceive, e.g. vscpl1drv-can4vscp) had a zero GUID with only the nickname: code meant to check the GUID wrote an empty GUID into every event. They now carry the driver's "guid" from the configuration
 - A Level I or Level II driver with no "guid" (all zero) uses the server GUID with the client id in bytes 12-13, as documented, instead of a zero GUID
