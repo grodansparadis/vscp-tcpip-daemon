@@ -61,10 +61,10 @@ The sample configuration file that is installed holds a lot of information. You 
     "console-pattern": "[vscp: %c] [%^%l%$] %v",
     "syslog-enable-log" : false,
     "syslog-log-level" : "info",
-    "syslog-ident" : "mqttvscpd",
+    "syslog-ident" : "vscpd",
     "udp-enable-log": false,
     "udp-log-level" : "info",
-    "udp-pattern" : "[mqttvscpd] [%^%l%$] %v",
+    "udp-pattern" : "[vscpd] [%^%l%$] %v",
     "udp-host" : "127.0.0.1",
     "udp-port" : 9999
   }
@@ -128,19 +128,19 @@ In the general section you find settings that are common to all components of th
 "logging" : {
     "file-enable-log": true,
     "file-log-level" : "debug",
-    "file-pattern" : "[mqttvscp %c] [%^%l%$] %v",
+    "file-pattern" : "[vscpd %c] [%^%l%$] %v",
     "file-path" : "/var/log/vscp/vscpd:.log",
     "file-max-size" : 5242880,
     "file-max-files" : 7,
     "console-enable-log": false,
     "console-log-level" : "info",
-    "console-pattern" : "[mqttvscp %c] [%^%l%$] %v",
+    "console-pattern" : "[vscpd %c] [%^%l%$] %v",
     "syslog-enable-log" : true,
     "syslog-log-level" : "info",
     "syslog-ident" : "vscpd:",
     "udp-enable-log": true,
     "udp-log-level" : "info",
-    "udp-pattern" : "[mqttvscp] [%^%l%$] %v",
+    "udp-pattern" : "[vscpd] [%^%l%$] %v",
     "udp-host" : "127.0.0.1",
     "udp-port" : 9999
 }
@@ -178,7 +178,7 @@ If set this real text name will be used as an identifier for the server along wi
 
     The VSCP tcp/ip daemon
 
-but you should set this to an id that make it easy to identify your server as it will be published to the MQTT server you setup at the topic mqttvscp-daemon/{{guid}} where {{guid}} is [the guid you used for the daemon](#config-general-guid).
+but you should set this to a name that makes it easy to identify your server. The daemon sends it, together with [the GUID of the daemon](#config-general-guid), in its Level II heartbeat events (CLASS2.INFORMATION, HEART_BEAT) and in its high end server capabilities events.
 
 ### classtypedb :id=config-general-classtypedb
 This is a path to a sqlite3 database file that holds information about VSCP events and can give symbolic output from the VSCP tcp/ip daemon. You can for instance have topics that display class or type as token instead of the numerical code. Live this entry blank if you have no interest in this.
@@ -326,7 +326,7 @@ Log level for UDP log. Default is "info". Note that __"info"___ is probably the 
 
 ##### udp-pattern :id=config-general-logging-udp-pattern
 
-Format for udp log messages. Default is __"[mqttvscp] [%^%l%$] %v"__
+Format for udp log messages. Default is __"[vscpd] [%^%l%$] %v"__
 
 ##### udp-host :id=config-general-logging-udp-host
 

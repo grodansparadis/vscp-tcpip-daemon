@@ -7,6 +7,7 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- The shipped /etc/vscp/vscpd.json no longer has mqtt sections in the driver entries (left from the VSCP MQTT daemon; vscpd never used them). The configuration manual used MQTT daemon names (mqttvscpd) in the logging examples and said the server name is published to an MQTT server
 - Releases get SHA256SUMS-debian-raspberry-pi, the checksums of the Debian and Raspberry Pi packages (bookworm, trixie)
 
 ## v26.12.154 - 2026-12-17

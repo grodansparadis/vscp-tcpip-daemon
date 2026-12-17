@@ -59,71 +59,7 @@
         "flags": 1,
         "translation": 2,
         "path": "/var/lib/vscp/drivers/level1/vscpl1drv-logger.so",
-        "guid": "FF:FF:FF:FF:FF:FF:FF:F5:01:00:00:00:00:00:00:00",
-        "mqtt": {
-          "bind": "",
-          "host": "localhost",
-          "port": 1883,
-          "mqtt-options": {
-            "tcp-nodelay": true,
-            "protocol-version": 311,
-            "receive-maximum": 20,
-            "send-maximum": 20,
-            "ssl-ctx-with-defaults": 0,
-            "tls-ocsp-required": 0,
-            "tls-use-os-certs": 0
-          },
-          "user": "vscp",
-          "password": "secret",
-          "clientid": "",
-          "publish-format": "json",
-          "subscribe-format": "auto",
-          "qos": 1,
-          "bcleansession": false,
-          "bretain": false,
-          "keepalive": 60,
-          "bjsonmeasurementblock": true,
-          "reconnect": {
-            "delay": 2,
-            "delay-max": 10,
-            "exponential-backoff": false
-          },
-          "tls": {
-            "cafile": "",
-            "capath": "",
-            "certfile": "",
-            "keyfile": "",
-            "pwkeyfile": "",
-            "no-hostname-checking": true,
-            "cert-reqs": 0,
-            "version": "",
-            "ciphers": "",
-            "psk": "",
-            "psk-identity": ""
-          },
-          "will": {
-            "topic": "vscp-daemon/{{srvguid}}/drivers/{{ifguid}}/will",
-            "qos": 1,
-            "retain": true,
-            "payload": "Level I logger driver down"
-          },
-          "subscribe": [
-            {
-              "topic": "vscp/{{guid}}/command/#",
-              "qos": 0,
-              "v5-options": 0,
-              "format": "auto"
-            }
-          ],
-          "publish": [
-            {
-              "topic": "vscp/{{srvguid}}/{{ifguid}}/event",
-              "qos": 0,
-              "retain": false,
-              "format": "json"
-            }
-          ]
-        }
+        "guid": "FF:FF:FF:FF:FF:FF:FF:F5:01:00:00:00:00:00:00:00"
       }
     ],
     "level2": [
@@ -132,216 +68,28 @@
         "name": "lmsensors",
         "path-driver": "/var/lib/vscp/drivers/level2/vscpl2drv-lmsensors.so",
         "path-config": "/var/lib/vscp/vscpd/lmsensors.json",
-        "guid": "FF:FF:FF:FF:FF:FF:FF:F5:02:00:00:00:00:00:00:02",
-        "mqtt": {
-          "bind": "",
-          "host": "localhost",
-          "port": 1883,
-          "user": "vscp",
-          "password": "secret",
-          "clientid": "",
-          "publish-format": "json",
-          "subscribe-format": "auto",
-          "qos": 1,
-          "bcleansession": false,
-          "bretain": false,
-          "keepalive": 60,
-          "reconnect": {
-            "delay": 2,
-            "delay-max": 10,
-            "exponential-backoff": false
-          },
-          "tls": {
-            "cafile": "",
-            "capath": "",
-            "certfile": "",
-            "keyfile": ""
-          },
-          "will": {
-            "topic": "vscp-daemon/{{srvguid}}/drivers/{{ifguid}}/will",
-            "qos": 1,
-            "retain": true,
-            "payload": "Level II lmsensors driver down"
-          },
-          "subscribe": [
-            {
-              "topic": "vscp/{{guid}}/command/#",
-              "qos": 0,
-              "v5-options": 0,
-              "format": "auto"
-            }
-          ],
-          "publish": [
-            {
-              "topic": "vscp/{{srvguid}}/{{ifguid}}/event",
-              "qos": 0,
-              "retain": false,
-              "format": "json"
-            }
-          ]
-        }
+        "guid": "FF:FF:FF:FF:FF:FF:FF:F5:02:00:00:00:00:00:00:02"
       },
       {
         "enable": false,
         "name": "socketcan",
         "path-driver": "/var/lib/vscp/drivers/level2/vscpl2drv-socketcan.so",
         "path-config": "/var/lib/vscp/vscpd/socketcan.json",
-        "guid": "FF:FF:FF:FF:FF:FF:FF:F5:02:00:00:00:00:00:00:03",
-        "mqtt": {
-          "bind": "",
-          "host": "localhost",
-          "port": 1883,
-          "user": "vscp",
-          "password": "secret",
-          "clientid": "",
-          "publish-format": "json",
-          "subscribe-format": "auto",
-          "qos": 1,
-          "bcleansession": false,
-          "bretain": false,
-          "keepalive": 60,
-          "reconnect": {
-            "delay": 2,
-            "delay-max": 10,
-            "exponential-backoff": false
-          },
-          "tls": {
-            "cafile": "",
-            "capath": "",
-            "certfile": "",
-            "keyfile": ""
-          },
-          "will": {
-            "topic": "vscp-daemon/{{srvguid}}/drivers/{{ifguid}}/will",
-            "qos": 1,
-            "retain": true,
-            "payload": "Level II socketcan driver down"
-          },
-          "subscribe": [
-            {
-              "topic": "vscp/{{guid}}/command/#",
-              "qos": 0,
-              "v5-options": 0,
-              "format": "auto"
-            }
-          ],
-          "publish": [
-            {
-              "topic": "vscp/{{srvguid}}/{{ifguid}}/event",
-              "qos": 0,
-              "retain": false,
-              "format": "json"
-            }
-          ]
-        }
+        "guid": "FF:FF:FF:FF:FF:FF:FF:F5:02:00:00:00:00:00:00:03"
       },
       {
         "enable": false,
         "name": "tcpiplink",
         "path-driver": "/var/lib/vscp/drivers/level2/vscpl2drv-tcpiplink.so",
         "path-config": "/var/lib/vscp/vscpd/tcpiplink.json",
-        "guid": "FF:FF:FF:FF:FF:FF:FF:F5:02:00:00:00:00:00:00:05",
-        "mqtt": {
-          "bind": "",
-          "host": "localhost",
-          "port": 1883,
-          "user": "vscp",
-          "password": "secret",
-          "clientid": "",
-          "publish-format": "json",
-          "subscribe-format": "auto",
-          "qos": 1,
-          "bcleansession": false,
-          "bretain": false,
-          "keepalive": 60,
-          "reconnect": {
-            "delay": 2,
-            "delay-max": 10,
-            "exponential-backoff": false
-          },
-          "tls": {
-            "cafile": "",
-            "capath": "",
-            "certfile": "",
-            "keyfile": ""
-          },
-          "will": {
-            "topic": "vscp-daemon/{{srvguid}}/drivers/{{ifguid}}/will",
-            "qos": 1,
-            "retain": true,
-            "payload": "Level II tcpiplink driver down"
-          },
-          "subscribe": [
-            {
-              "topic": "vscp/{{guid}}/command/#",
-              "qos": 0,
-              "v5-options": 0,
-              "format": "auto"
-            }
-          ],
-          "publish": [
-            {
-              "topic": "vscp/{{srvguid}}/{{ifguid}}/event",
-              "qos": 0,
-              "retain": false,
-              "format": "json"
-            }
-          ]
-        }
+        "guid": "FF:FF:FF:FF:FF:FF:FF:F5:02:00:00:00:00:00:00:05"
       },
       {
         "enable": false,
         "name": "sim",
         "path-driver": "/var/lib/vscp/drivers/level2/vscpl2drv-sim.so",
         "path-config": "/var/lib/vscp/vscpd/sim.json",
-        "guid": "FF:FF:FF:FF:FF:FF:FF:F5:02:00:00:00:00:00:00:07",
-        "mqtt": {
-          "bind": "",
-          "host": "localhost",
-          "port": 1883,
-          "user": "vscp",
-          "password": "secret",
-          "clientid": "",
-          "publish-format": "json",
-          "subscribe-format": "auto",
-          "qos": 1,
-          "bcleansession": false,
-          "bretain": false,
-          "keepalive": 60,
-          "reconnect": {
-            "delay": 2,
-            "delay-max": 10,
-            "exponential-backoff": false
-          },
-          "tls": {
-            "cafile": "",
-            "capath": "",
-            "certfile": "",
-            "keyfile": ""
-          },
-          "will": {
-            "topic": "vscp-daemon/{{srvguid}}/drivers/{{ifguid}}/will",
-            "qos": 1,
-            "retain": true,
-            "payload": "Level II sim driver down"
-          },
-          "subscribe": [
-            {
-              "topic": "vscp/{{guid}}/command/#",
-              "qos": 0,
-              "v5-options": 0,
-              "format": "auto"
-            }
-          ],
-          "publish": [
-            {
-              "topic": "vscp/{{srvguid}}/{{ifguid}}/event",
-              "qos": 0,
-              "retain": false,
-              "format": "json"
-            }
-          ]
-        }
+        "guid": "FF:FF:FF:FF:FF:FF:FF:F5:02:00:00:00:00:00:00:07"
       }
     ]
   }
