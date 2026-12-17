@@ -21,19 +21,25 @@ if (NOT ${PANDOCCOMMAND_FOUND})
     message("* * * PanDoc was not found * * *")
 endif()
 
-# man pages
+# man pages: <name>.<section>.md -> <name>.<section>
+set(VSCPD_MAN_PAGES vscpd.8 vscp-mkpasswd.1)
+
 if (${PANDOCCOMMAND_FOUND})
-  add_custom_command(
-    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/vscpd.8
-    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/vscpd.8.md
-    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    COMMAND pandoc -s -t man ${CMAKE_CURRENT_SOURCE_DIR}/vscpd.8.md -o ${CMAKE_CURRENT_BINARY_DIR}/vscpd.8
-  )
+  set(_man_outputs)
+  foreach(_page ${VSCPD_MAN_PAGES})
+    string(REGEX MATCH "[0-9]$" _section "${_page}")
+    add_custom_command(
+      OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${_page}
+      DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${_page}.md
+      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+      COMMAND pandoc -s -t man ${CMAKE_CURRENT_SOURCE_DIR}/${_page}.md -o ${CMAKE_CURRENT_BINARY_DIR}/${_page}
+    )
+    list(APPEND _man_outputs ${CMAKE_CURRENT_BINARY_DIR}/${_page})
+    install(
+      FILES ${CMAKE_CURRENT_BINARY_DIR}/${_page}
+      DESTINATION ${CMAKE_INSTALL_MANDIR}/man${_section}
+    )
+  endforeach()
 
-  add_custom_target(man ALL DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/vscpd.8)
-
-  install(
-    FILES ${CMAKE_CURRENT_BINARY_DIR}/vscpd.8
-    DESTINATION ${CMAKE_INSTALL_MANDIR}/man8
-  )
+  add_custom_target(man ALL DEPENDS ${_man_outputs})
 endif()

@@ -7,6 +7,11 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+## v26.12.154 - 2026-12-17
+
+- The password-hash tool is renamed vscp-mkpasswd (was mk_password_hash) and has a man page, vscp-mkpasswd(1). It asks for the password twice without showing it (a password on the command line can be seen in the process list and the shell history), reads it from stdin with --stdin, checks a password against a hash with --verify, and has --help and --version. The demo login and MD5 migration code in it is removed
+- vscp-mkpasswd makes hashes with the daemon's Argon2id settings (64 MiB): mk_password_hash used 256 MiB, which every login with such a hash needed. The default user's hash in the shipped vscpd.json is made again with these settings (the password is still secret)
+
 ## v26.12.152 - 2026-12-17
 
 - The shipped /etc/vscp/vscpd.json had no remoteuser accounts, so no client could log in. It now has the user vscp with the password secret (admin rights, local connections only); change the password after installing

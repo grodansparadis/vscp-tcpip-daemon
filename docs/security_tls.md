@@ -297,11 +297,13 @@ After the TLS handshake, the daemon sends its greeting and still requires a VSCP
 
 ## Create user accounts
 
-Clients log in with an account from the `remoteuser` array. Passwords are stored as Argon2id hashes, never as plain text. Generate a hash with the `mk_password_hash` tool, which is built with the daemon:
+Clients log in with an account from the `remoteuser` array. Passwords are stored as Argon2id hashes, never as plain text. Generate a hash with the `vscp-mkpasswd` tool, which is installed with the daemon. It asks for the password twice without showing it:
 
 ```bash
-mk_password_hash 'a-long-unique-password'
+vscp-mkpasswd
 ```
+
+In a script, give the password on standard input (`printf '%s\n' "$PW" | vscp-mkpasswd --stdin`). `vscp-mkpasswd --verify HASH` checks a password against a hash. See `man vscp-mkpasswd`.
 
 Copy the complete output, starting with `$argon2id$`, into the `password` field:
 
@@ -325,7 +327,7 @@ Copy the complete output, starting with `$argon2id$`, into the `password` field:
 | Setting | Description |
 | :------ | :---------- |
 | `username` | The name used with the `USER` command. Each name must be unique. |
-| `password` | The Argon2id hash produced by `mk_password_hash`. Accounts with an empty password are ignored. |
+| `password` | The Argon2id hash produced by `vscp-mkpasswd`. Accounts with an empty password are ignored. |
 | `privilege` | Rights for the account. Use `admin`, `user`, or `driver`, or combine individual rights with `/`, for example `receive-events/send-events`. Avoid `admin` except for administrators. |
 | `allowed_remotes` | Comma-separated IPv4 rules. Each rule starts with `+` (allow) or `-` (deny) followed by an address or network in CIDR form. Rules are checked in order and the last matching rule wins. If no rule matches, or the list is empty, the connection is **allowed**. |
 | `allowed_events` | Comma-separated `class:type` pairs, in four-digit hexadecimal, that the user may send. Use `*` as a type wildcard (`000A:*`) or `*:*` for all events. An empty value allows all events. |

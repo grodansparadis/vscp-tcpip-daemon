@@ -40,7 +40,7 @@ user vscp
 pass secret
 ```
 
-Change the password: make a hash of the new one with `mk_password_hash 'new-password'`, put the output (it starts with `$argon2id$`) in the `password` field of the user in the `remoteuser` section of `/etc/vscp/vscpd.json`, and restart the daemon. See [Security and TLS](./security_tls.md) for more users and their rights.
+Change the password: run `vscp-mkpasswd`, type the new password twice, put the output (it starts with `$argon2id$`) in the `password` field of the user in the `remoteuser` section of `/etc/vscp/vscpd.json`, and restart the daemon. See [Security and TLS](./security_tls.md) for more users and their rights.
 
 The configuration is in `/etc/vscp/vscpd.json`. After a change, restart the daemon with `sudo systemctl restart vscpd`. To run it by hand instead (for example to see what it does at startup), stop the service and start it in the foreground as the vscp user:
 

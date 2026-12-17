@@ -46,6 +46,7 @@ The daemon uses simple to construct, yet very capable, drivers to talk to the re
 
 # SEE ALSO
 
+`vscp-mkpasswd` (1).
 `uvscpd` (8)
 `vscpworks` (1).
 `vscpcmd` (1).

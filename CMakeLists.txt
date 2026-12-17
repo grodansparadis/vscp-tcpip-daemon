@@ -209,10 +209,10 @@ if(WIN32)
 endif()
 
 # ---- Build the password-hash utility ----
-add_executable(mk_password_hash
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/mkpasswd/mk_password_hash.cpp"
+add_executable(vscp-mkpasswd
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/mkpasswd/vscp-mkpasswd.cpp"
 )
-target_link_libraries(mk_password_hash PRIVATE ${VSCPD_SODIUM_TARGET})
+target_link_libraries(vscp-mkpasswd PRIVATE ${VSCPD_SODIUM_TARGET})
 
 # The daemon headers and third-party imports live under src/daemon.
 target_include_directories(vscpd
@@ -358,7 +358,7 @@ install(TARGETS vscpd
 )
 
 # Makes the password hashes for the remoteuser accounts in vscpd.json
-install(TARGETS mk_password_hash
+install(TARGETS vscp-mkpasswd
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 

@@ -30,11 +30,11 @@
     "udp-port" : 9999
   },
 
-  "_comment_remoteuser": "Accounts for VSCP link protocol clients. The default user vscp has the password secret: change it (mk_password_hash 'new-password' gives the hash for the password field)",
+  "_comment_remoteuser": "Accounts for VSCP link protocol clients. The default user vscp has the password secret: change it (run vscp-mkpasswd to get the hash for the password field)",
   "remoteuser": [
     {
       "username": "vscp",
-      "password": "$argon2id$v=19$m=262144,t=3,p=1$wkiUp+Nkr0YN5Eeh1dIPGw$S/TjMgZMhgJhBizGcie26oNeOnj/KC0zaZPX2TYAv40",
+      "password": "$argon2id$v=19$m=65536,t=2,p=1$tKcTvbi9R0t0eQX2B4AZMg$+2TxtJKAjUF8QoKCfhj57qWs/T84yoLw2ZjlPWyrRxE",
       "fullname": "Default VSCP user",
       "privilege": "admin",
       "allowed_remotes": "-0.0.0.0/0,+127.0.0.1",
