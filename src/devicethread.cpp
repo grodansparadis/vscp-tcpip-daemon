@@ -101,13 +101,14 @@ deviceThread(void* pdata)
         return NULL;
     }
 
-    // Client now have GUID set to the server GUID + channel id
-    // If the device has a non NULL GUID, replace the client GUID with
-    // the device GUID  preserving the channel id
-    if (!pDevItem->getInterfaceGUID().isNULL()) {
-        uint16_t clinetid = pClientItem->getInterfaceGUID().getClientID();
-        pClientItem->setInterfaceGUID(pDevItem->getInterfaceGUID());
-        pClientItem->getInterfaceGUID().setClientID(clinetid);
+    // The client has the driver's GUID ("guid" in the configuration). If
+    // that is empty, use the server GUID with the client id in bytes 12-13,
+    // so events from the driver do not get a zero GUID.
+    if (pDevItem->getInterfaceGUID().isNULL()) {
+        cguid ifguid = pObj->getGUID();
+        ifguid.setClientID(pClientItem->getClientID());
+        ifguid.setNicknameID(0);
+        pClientItem->setInterfaceGUID(ifguid);
     }
 
     void* hdll; // dl/dll handle
@@ -766,36 +767,13 @@ deviceLevel1ReceiveThread(void* pData)
 
                     pvscpEvent->obid = pDevItem->getClientItem()->getClientID();
 
-                    // If no GUID is set,
-                    //      - Set driver GUID if it is defined
-                    //      - Set to interface GUID if not.
-
-                    cguid ifguid;
-
-                    // Save nickname
-                    uint8_t nickname_lsb = pvscpEvent->GUID[15];
-
-                    // Set if to use
-                    ifguid.writeGUID(pvscpEvent->GUID);
-                    ifguid.setAt(14, 0);
-                    ifguid.setAt(15, 0);
-
-                    // If if is set to zero use interface id
-                    if (vscp_isGUIDEmpty(ifguid.getGUID())) {
-
-                        // Set driver GUID if set
-                        if (!pDevItem->getInterfaceGUID().isNULL()) {
-                            pDevItem->getInterfaceGUID() = ifguid;
-                        }
-                        else {
-                            // If no driver GUID set use interface GUID
-                            pDevItem->getClientItem()->getInterfaceGUID() =
-                              cguid(pvscpEvent->GUID);
-                        }
-
-                        // Preserve nickname
-                        pvscpEvent->GUID[15] = nickname_lsb;
-                    }
+                    // The event now has the GUID of the interface (the
+                    // driver's "guid" from the configuration, or the server
+                    // GUID and the client id when that is empty) with the
+                    // nickname of the node in the last byte. (Code here used
+                    // to write an empty cguid into the event -
+                    // cguid::writeGUID writes to the array - so every event
+                    // got a zero GUID.)
 
                     // =========================================================
                     //                   Outgoing translations

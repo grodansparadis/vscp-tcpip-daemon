@@ -7,6 +7,9 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Events from a Level I driver with blocking receive (CanalBlockingReceive, e.g. vscpl1drv-can4vscp) had a zero GUID with only the nickname: code meant to check the GUID wrote an empty GUID into every event. They now carry the driver's "guid" from the configuration
+- A Level I or Level II driver with no "guid" (all zero) uses the server GUID with the client id in bytes 12-13, as documented, instead of a zero GUID
+
 ## v26.12.164 - 2026-12-17
 
 - A Level I driver that fails to open is logged with its name, driver file, configuration string and flags and what to check ("Failed to open driver. Will not use it! %ld [0]" printed a printf placeholder and lost the driver name); the same for Level II drivers, which also no longer leave the library loaded
