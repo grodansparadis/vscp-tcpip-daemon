@@ -10,6 +10,7 @@
 
 * Configure
   * [The configuration file](configuring_the_vscp_daemon.md)
+  * [Sample configuration](sample_vscpd_configuration_file.md)
   * [Startup switches](startup_switches.md)
   * [Files and directory structure](files_and_directory_structure.md)
 
@@ -31,11 +32,13 @@
   * [Heartbeats](server_discovery_heartbeats.md)	
 
 * Drivers
-  *  [Driver Interfaces](driver_interfaces.md)
+  * [Drivers you can use](available_drivers.md)
+  * [Driver Interfaces](driver_interfaces.md)
     * [Level I Drivers](level_i_drivers.md)
     * [Level II Drivers](level_ii_drivers.md)
 
 * Appendix
+  * [Raspberry Pi restart and watchdog](appendix-raspberry-pi-restart-and-watchdog.md)
   * [Updating the pinned VSCP source](updating_pinned_vscp_source.md)
 
 * Other documentation

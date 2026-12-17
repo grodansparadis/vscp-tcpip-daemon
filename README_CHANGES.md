@@ -7,6 +7,10 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Manual rewritten around the VSCP Link Protocol server: the introduction, start page and setup page described the daemon as an MQTT bridge and said the Link Protocol server was no longer built in. New page "Drivers you can use" lists the VSCP drivers by purpose (CAN adapters, RS-485, other VSCP servers, Shelly/Tasmota/IKEA, Raspberry Pi hardware, decision matrix, automation, alarms, database, templates) and what each does. New overview diagram
+- Manual: the Level II driver API had wrong function names (VSCPBlockingSend/VSCPBlockingReceive for VSCPWrite/VSCPRead) and claimed MQTT/HLO access to the daemon; the driver examples had mqtt sections; the startup switches listed -v twice and a -w that does not exist and missed -s, -r, -u and --console; the file layout, the Windows and macOS setup, the server discovery pages (what the daemon sends every minute) and troubleshooting are corrected; stale pages (MQTT subscriptions, the old web server widgets, the experimental apt repository, the ArchLinux autotools guide) removed
+- The Windows packages shipped an XML configuration file from 2016 as vscpd.json, which the daemon cannot read: they now ship a JSON configuration made from the Linux one, with Windows paths (C:\ProgramData\vscp)
+- The _docs link in the shipped configuration points to the current manual
 - The shipped /etc/vscp/vscpd.json no longer has mqtt sections in the driver entries (left from the VSCP MQTT daemon; vscpd never used them). The configuration manual used MQTT daemon names (mqttvscpd) in the logging examples and said the server name is published to an MQTT server
 - Releases get SHA256SUMS-debian-raspberry-pi, the checksums of the Debian and Raspberry Pi packages (bookworm, trixie)
 

@@ -35,7 +35,15 @@ vscpd -u stats.example.com:9700 -u [fd00::10]:9700   # two collectors, the secon
 | IPv4 address and port | `192.168.1.10:9700` |
 | IPv6 address and port | `[fd00::10]:9700` |
 
-When the daemon runs as a service, add the switch to its command line in the service file, for example `ExecStart=/usr/bin/vscpd -u 192.168.1.10:9700` in the systemd unit.
+When the daemon runs as a service, add the switch to its command line: run `sudo systemctl edit vscpd` and add
+
+```ini
+[Service]
+ExecStart=
+ExecStart=/usr/sbin/vscpd -s -c /etc/vscp/vscpd.json -r /var/lib/vscp/vscpd -u 192.168.1.10:9700
+```
+
+(the empty `ExecStart=` clears the one of the unit), then `sudo systemctl restart vscpd`.
 
 ## The collector
 

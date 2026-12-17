@@ -15,11 +15,13 @@ The VSCP TCP/IP daemon routes events between its drivers and connected TCP/IP cl
 
 For example, a CAN node can send a temperature reading through a Level I driver. A TCP/IP client can display the reading, while a logger driver records the same event. Events sent by a client can travel in the other direction, through a driver to a device.
 
-These examples use the TCP/IP daemon's event routing; they do not require an MQTT broker or a per-driver `mqtt` section. MQTT configuration examples for the separate VSCP MQTT daemon should not be copied into this configuration.
+The drivers of the VSCP project, and what each one does, are listed in [Drivers you can use](./available_drivers.md).
+
+A driver entry has no `mqtt` section here. Driver entries copied from a [VSCP MQTT daemon](https://github.com/grodansparadis/vscp-mqtt-daemon) configuration work if you leave that section out.
 
 ## Example configurations
 
-The following Linux examples show three ways to use available drivers. You can enable them separately or combine them in one daemon configuration.
+The following Linux examples show three ways to use the drivers. You can enable them separately or combine them in one daemon configuration.
 
 Before using an example:
 

@@ -1,21 +1,31 @@
 # Introduction to the VSCP TCP/IP Daemon
 
-The VSCP TCP/IP daemon is an open-source server in the [VSCP & Friends](https://www.vscp.org) project. It connects devices and services that use VSCP with higher-level applications and transports, especially MQTT.
+The VSCP TCP/IP daemon (`vscpd`) is the server of [VSCP & Friends](https://www.vscp.org). It collects VSCP events from buses, devices and services through **drivers**, and lets **clients** send and receive those events over the **[VSCP Link Protocol](#the-vscp-link-protocol)** (TCP/IP, port 9598, optionally with TLS).
 
-Devices do not need to understand VSCP themselves. A driver can translate a device's native protocol into VSCP events, providing a hardware abstraction layer between the device and the rest of the system. The daemon can also connect to other VSCP servers and hardware nodes, allowing you to build larger systems from independent components.
+![The daemon with its clients and drivers](./images/vscpd_overview.svg)
 
-The daemon supports two driver interfaces:
+* **Clients** connect to the daemon's built-in Link Protocol server: [VSCP Works](https://github.com/grodansparadis/vscp-works-qt), [vscp-cli](https://github.com/grodansparadis/vscp-cli), [Node-RED](https://github.com/grodansparadis/node-red-contrib-vscp-tcp), your own programs (libraries for [C/C++](https://github.com/grodansparadis/vscp-helper-lib), [Python](https://github.com/grodansparadis/pyvscp) and [JavaScript/node.js](https://github.com/grodansparadis/node-vscp-tcp)), or simply `telnet`. Each client logs in as a user, with its own rights and the events it may send and receive.
+* **Drivers** are shared libraries the daemon loads. A driver connects a CAN bus, an RS-485 segment, a smart meter, Shelly or Tasmota devices, the GPIO pins of a Raspberry Pi, a database, a decision matrix, another VSCP server and much more. See [Drivers you can use](./available_drivers.md).
+* **The daemon routes events.** An event from a driver goes to every client and every other driver whose filter lets it through, and an event a client sends goes to the drivers and the other clients. A button on a CAN node can switch a Shelly relay, be stored in a database and be shown in VSCP Works at the same time.
 
-- **Level I drivers** connect lower-level devices and use the CANAL interface.
-- **Level II drivers** work with the full VSCP event format and its 128-bit GUIDs.
+Devices do not need to understand VSCP themselves. A driver translates a device's own protocol into VSCP events, so the rest of the system sees one event model whatever the hardware is. Replace a Zigbee lamp with a CAN lamp, and the applications that switch it do not change.
 
-Both interfaces make it possible to add support for new hardware. Sample drivers are available in the VSCP project repositories.
+The daemon also
 
-Since version 15.0, the daemon works with a local or remote MQTT broker and can act as a low-level bridge between devices and the MQTT ecosystem.
-
-Some functions that were built into earlier versions of the VSCP TCP/IP daemon are now provided by installable drivers. For example, the web server and WebSocket interfaces are available through a driver, as is the VSCP Link Protocol TCP/IP interface.
+* sends a Level II heartbeat and a [high end server capabilities](https://grodansparadis.github.io/vscp-doc-spec/#/./class2.protocol?id=type20) event, so clients can find it (see [Server discovery](./server_discovery.md)),
+* logs to the console, a file, syslog or UDP (see [Logging](./logging.md)), and can report every client connection to a collector (see [Connection statistics over UDP](./statistics_udp.md)),
+* runs as a systemd service under its own user `vscp` on Linux and the Raspberry Pi. There are packages for Windows and macOS too.
 
 VSCP versions use the format `year.month.patch` rather than `major.minor.patch`. The year and month are written as two digits, and the final number identifies the patch release.
+
+## Getting started
+
+1. Install the package for your system from the [releases page](https://github.com/grodansparadis/vscp-tcpip-daemon/releases) (see [Setting up the system](./setting_up_the_system.md)). The daemon starts and listens on `tcp://127.0.0.1:9598`.
+2. Connect with `telnet localhost 9598` and log in with the user `vscp` and the password `secret` (change it, see [Security and TLS](./security_tls.md)).
+3. Install and add the [drivers](./available_drivers.md) you need in `/etc/vscp/vscpd.json` (see [Driver interfaces](./driver_interfaces.md) for complete examples) and restart the daemon.
+4. Connect [VSCP Works](https://github.com/grodansparadis/vscp-works-qt) to the daemon to see the events, and to configure your nodes over their registers.
+
+No hardware yet? The [VSCP Simulator](https://github.com/grodansparadis/vscp-simulator) connects to the daemon as a simulated VSCP node, for example a Blinky node with a LED, a button and a decision matrix.
 
 ## The VSCP Link Protocol
 
@@ -86,63 +96,32 @@ Connections can be protected with TLS when the server is configured for it. For 
 
 ### Using the Link Protocol with the daemon
 
-In version 15.0 and later, the Link Protocol server is no longer built into the daemon:
+The Link Protocol server is built into the daemon. It is configured in the [tcpip section](./configuring_the_vscp_daemon.md#config-tcpip) of the configuration file: one or more listening addresses, `tcp://` or `tls://`. A new installation listens on `tcp://127.0.0.1:9598`, the local machine only. The users and their rights are in the [remoteuser section](./security_tls.md).
 
-- To let clients connect to the daemon using the Link Protocol, install the [vscpl2drv-tcpipsrv driver](https://github.com/grodansparadis/vscpl2drv-tcpipsrv).
-- To connect the daemon to another server or node that already provides the Link Protocol, use the [vscpl2drv-tcpiplink driver](https://github.com/grodansparadis/vscpl2drv-tcpiplink).
+* To try it, connect with `telnet localhost 9598` and log in. All commands are in the [command reference](./tcpip_link_commands.md).
+* For fast clients there is also a [binary mode](./binary_tcp_mode.md) on the same connection.
+* To connect the daemon to another server or node that provides the Link Protocol (another daemon, or a VSCP node with Ethernet or Wi-Fi), use the [vscpl2drv-tcpiplink driver](https://github.com/grodansparadis/vscpl2drv-tcpiplink). Events then flow both ways between the two systems.
 
-A public test server is available at `vscp1.vscp.org:9598` (username `vscp`, password `secret`), so you can try the protocol with `telnet vscp1.vscp.org 9598`.
+For the full protocol, see the [VSCP TCP/IP link protocol specification](https://grodansparadis.github.io/vscp-doc-spec/#/./vscp_tcpiplink).
 
-For the full command reference, response formats and examples, see the [VSCP TCP/IP link protocol specification](https://grodansparadis.github.io/vscp-doc-spec/#/./vscp_tcpiplink) and the documentation for each driver.
+## VSCP and MQTT
 
-## System overview
+This daemon does not use MQTT. If you want VSCP events on an MQTT broker, use the [VSCP MQTT daemon](https://github.com/grodansparadis/vscp-mqtt-daemon). It loads the same drivers, and with the [vscpl2drv-tcpiplink driver](https://github.com/grodansparadis/vscpl2drv-tcpiplink) it can link to this daemon, so events from the drivers here reach MQTT and the other way round. See [VSCP over MQTT](https://grodansparadis.github.io/vscp-doc-spec/#/./vscp_over_mqtt) in the specification.
 
-![Overview of the daemon exchanging VSCP events with devices and an MQTT broker](./images/vscpd_connection_overview.png)
+## Changes since version 14
 
-The diagram shows how the daemon exchanges messages with an MQTT broker: it publishes events to the broker and subscribes to selected topics to receive events. A deployment can connect to multiple brokers and use as many topics as needed.
+Version 15 was a rewrite in standard C++. Several features that were built into version 14 are drivers now, so the daemon stays small and you load only what you use:
 
-For example, a low-level node can send a temperature reading to a Level I driver. The driver passes it to the daemon as a VSCP event, which the daemon can publish to MQTT. A web application can subscribe and display the reading.
+| Version 14 feature | Now |
+| ------------------ | --- |
+| Web server, websockets (ws1, ws2), REST | [vscpl2drv-websocksrv](https://github.com/grodansparadis/vscpl2drv-websocksrv) (websockets and static pages) and [vscpl2drv-websrv](https://github.com/grodansparadis/vscpl2drv-websrv) (web server, websockets and REST) |
+| Decision matrix | [vscpl2drv-dm](https://github.com/grodansparadis/vscpl2drv-dm), faster and with more actions |
+| Tables | [vscpl2drv-table](https://github.com/grodansparadis/vscpl2drv-table) |
+| Remote variables | [vscpl2drv-variable](https://github.com/grodansparadis/vscpl2drv-variable) |
+| UDP and multicast interfaces | [vscpl2drv-udp](https://github.com/grodansparadis/vscpl2drv-udp) and [vscpl2drv-multicast](https://github.com/grodansparadis/vscpl2drv-multicast) |
+| Automation (sunrise, sunset, …) | [vscpl2drv-automation](https://github.com/grodansparadis/vscpl2drv-automation) |
 
-Events can also travel in the other direction. When a user presses a button in a web interface, the interface can publish an event to MQTT. A Level II driver can receive the event and switch on a Bluetooth lamp. Because the event describes the intended action rather than a specific lamp protocol, you can replace the lamp with a Zigbee device without changing the interface.
-
-Clients can also connect directly to an MQTT broker. Place each device or service on the transport and interface that best fits its needs.
-
-## Drivers
-
-![Level I and Level II drivers connecting the daemon to devices and services](./images/vscpd_drv_structure.png)
-
-Level I and Level II drivers connect the daemon to different devices and services. Depending on the driver, they can expose a WebSocket interface, communicate over an RS-485 bus, or use SocketCAN and network transports. Each driver has its own capabilities and configuration.
-
-## Features changed since version 14.0
-
-For version 15.0, the daemon was rewritten in standard C++. Several features that were built into version 14.0 were removed or moved to installable drivers. The current daemon primarily connects VSCP transports to MQTT.
-
-
-### Web server, WebSockets and REST
-
-Version 14.0 included a web server with server-side Lua and JavaScript support, WebSocket protocols ws1 and ws2, and a REST interface. This functionality is now available through the [vscpl2drv-websrv driver](https://github.com/grodansparadis/vscpl2drv-websrv).
-
-### Decision matrix
-
-The decision matrix feature has been removed. Consider using [Node-RED](https://nodered.org/) instead. Drivers related to this functionality may be available in the [vscpl2drv-dm repository](https://github.com/grodansparadis/vscpl2drv-dm); check its documentation for current status and usage.
-
-### Tables
-
-The tables feature has been removed. Consider using [Node-RED](https://nodered.org/) instead. A related driver may be available in the [vscpl2drv-table repository](https://github.com/grodansparadis/vscpl2drv-table); check its documentation for current status and usage.
-
-### Remote variables
-
-Remote variables have been removed from the daemon. A related driver may be available in the [vscpl2drv-variable repository](https://github.com/grodansparadis/vscpl2drv-variable); check its documentation for current status and usage.
-
-### Using a removed feature?
-
-If you need a feature that is no longer built in, you can continue using version 14.0 or provide the feature through a driver in the current architecture.
-
-## Features changed since version 14.0
-
-First of all the version schema has changed to _year.month.build_
-
-Secondly there now is two seperate daemons/servers, one that export the VSCP link tcp/ip interface and one that need a and connect to one or many MQTT broker(s). This server ([vscp-tcpip-daemon](https://github.com/grodansparadis/vscp-tcpip-daemon)) and the MQTT oriented [vscp-mqtt-daemon](https://github.com/grodansparadis/vscp-mqtt-daemon). If you mainly work with MQTT the later is probably the one you need. There is a level II VSCP MQTT driver that can be used also for vscp-tcpip-daemon so (limited) MQTT connectivity is available also for this software. Just the same way as the the [vscpl2drv-tcpiplink driver](https://github.com/grodansparadis/vscpl2drv-tcpiplink) is available for both.
+The Link Protocol server, the users and their rights, TLS, the Level I and Level II driver interfaces and the server heartbeats are still in the daemon. The configuration file is JSON (`/etc/vscp/vscpd.json`), and the files are installed in [new folders](./files_and_directory_structure.md).
 
 ## Support
 
@@ -159,7 +138,7 @@ The daemon also uses these open-source projects:
 - [nlohmann JSON](https://github.com/nlohmann/json)
 - [Expat](https://github.com/libexpat/libexpat)
 - [spdlog](https://github.com/gabime/spdlog)
-- [libsodium](https://www.google.com/url?sa=t&source=web&rct=j&opi=89978449&url=https://github.com/jedisct1/libsodium&ved=2ahUKEwjLl5C3qcmXAxU-JRAIHdaOIWkQFnoECCMQAQ&usg=AOvVaw0DZzHeEmKIpw2_UBQUfNAB)
+- [libsodium](https://github.com/jedisct1/libsodium)
 
 
 We thank the teams and contributors who maintain these projects.

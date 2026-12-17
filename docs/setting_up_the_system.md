@@ -1,10 +1,10 @@
 # Setting up the System
 
-The VSCP tcp/ip daemon is easy to setup. Just install the server and then configure the drivers you want to use. It is recommended to set up a local MQTT broker also but one can use one of the [public MQTT brokers](https://mntolia.com/10-free-public-private-mqtt-brokers-for-testing-prototyping/) for testing. Mosquitto is a very populöar choice that we recommend.
+The VSCP tcp/ip daemon is easy to set up: install the package, connect to it, and add the drivers you need. Nothing else is needed: the daemon has its own [VSCP Link Protocol](./introduction.md#the-vscp-link-protocol) server, and clients connect to it directly.
+
+Packages for every platform are on the [releases page](https://github.com/grodansparadis/vscp-tcpip-daemon/releases), each with SHA256SUMS to check the download, and the manual as PDF.
 
 ## Setting up the system on Linux
-
-To install the VSCP tcp/ip daemon on Linux/Unix you need to install the binary package or build the system from source. The build process is simple and it usually don't give any problems. You can find the latest binaries and source files [here](https://github.com/grodansparadis/vscp/releases)
 
 ### Installing from binary package (preferred install method)
 
@@ -51,271 +51,150 @@ sudo -u vscp /usr/sbin/vscpd -s -c /etc/vscp/vscpd.json
 
 Removing the package stops and disables the service. The vscp user, the configuration and the data in `/var/lib/vscp` are kept.
 
-Thats it! You can start to work with VSCP.
+That's it. Next, add the [drivers](./available_drivers.md) you need (see [Driver interfaces](./driver_interfaces.md)) and read about [the configuration file](./configuring_the_vscp_daemon.md).
 
-Now read the section about configuring your system.
+### Other Linux distributions
 
-### Private Debian package repository - Experimental
-
-**Note:** Use only for testing for now!!!!
-
-The VSCP project also have a private package repository which currently is experimental. The repository holds files for amd64/i385/armhf that should work on all debian derived systems such as Ubuntu and Raspbian as well as on Debian itself. The repository holds all drivers, the VSCP tcp/ip daemon and many other packages.
-
-To use it you must add a signing key to your apt install system. You do this with
-
-```
-curl -s http://apt.vscp.org/apt.vscp.org.gpg.key | sudo apt-key add -
-```
-
-then add (replace 'buster' with code name for your system (get code name with 'lsb_release -c'))
-
-```
-deb http://apt.vscp.org/debian buster main
-```
-
-to the file
-
-```
-/etc/apt/sources.list
-```
-
-After the setup you can install with
-
-```
-sudo apt update
-sudo apt install vscpd
-```
-
-and upgrades will be handled for you.
-
+For Ubuntu 22.04 and 24.04 there are also `.deb` and `.rpm` packages, and a `.tar.gz` with the files. On other distributions, [build from source](building.md).
 
 ### Building binaries from source
 
-See [Building from source](building.md) for current dependencies, CMake
-commands, tests, and platform-specific build instructions.
+See [Building from source](building.md) for the dependencies, CMake commands, tests, and platform-specific build instructions.
 
-----
+## Setting up the system on Raspberry Pi
 
+The [Raspberry Pi](https://www.raspberrypi.com/) is a perfect match for VSCP. Install the package for Raspberry Pi OS as above: `arm64` for the 64-bit system, `armhf` for the 32-bit one, for bookworm or trixie. The [Raspberry Pi drivers](./available_drivers.md#raspberry-pi-and-linux-hardware) give the daemon the GPIO pins, 1-Wire sensors, thermocouples and LCDs of the Pi, and a CAN HAT with [vscpl1drv-socketcan](https://github.com/grodansparadis/vscpl1drv-socketcan) connects a CAN bus.
 
-## Setting up the system on Rasperry Pi
-
-The [Raspberry Pi](https://www.raspberrypi.org/) is a very nice single board computer and a perfect match for VSCP & Friends. __The VSCP tcp/ip daemon should work on all Raspberry Pi's except the RPi1 with 256 MB memory where the SSL lib probably fails due to out of memory.__ 
-
-If the startup script does not work or if you experience other startup problems you may need to update the firmware of your Raspberry Pi with **rpi-update**
-
-VSCP & Friends has been tested and works very well on Raspberry Pi. 
-
-The setup is the same as on other Unix systems so the instructions to [setup VSCP & Friends on a Linux system](./setting_up_the_system_on_linux.md) can be used. 
-
-
-
-## Setting up the system on Beaglebone
-
-[Beaglebone](https://beagleboard.org/bone) is a very nice board and VSCP & Friends is a perfect match for it if you are using distributions based on Debian wheezy or later.
-
-VSCP & Friends has been tested and works very well on Beaglebone Black. The setup is the same as on other Unix systems so the instructions to [setup VSCP & Friends on a Unix system](./setting_up_the_system_on_linux.md) can be used.
-
+See also [Raspberry Pi restart and watchdog](./appendix-raspberry-pi-restart-and-watchdog.md).
 
 ## Setting up the system on Windows
 
-The daemon can be built for Windows. See [Building from source](building.md)
-for the supported Visual Studio and vcpkg setup.
+Install with the installer (`vscp-tcpip-daemon-<version>-win64.exe`) or unpack the zip (`…-win64.zip`). The program is `sbin\tcpip-vscpd.exe`, with `bin\vscp-mkpasswd.exe` and a configuration in `etc\vscp\vscpd.json`. It runs as a Windows service or in a console: see [Startup switches](./startup_switches.md#windows).
 
-### Compile and run on Windows
+## Setting up the system on macOS
 
-Follow the Windows build instructions in [Building from source](building.md).
+The macOS package is a tar.gz for Apple silicon (arm64), `vscp-tcpip-daemon-<version>-Darwin.tar.gz`, on the [releases page](https://github.com/grodansparadis/vscp-tcpip-daemon/releases). It holds
 
-#### Run as sercice
-  * http://nssm.cc/
-  * https://github.com/winsw/winsw/
-  * https://github.com/kflu/serman
-  * https://stackoverflow.com/questions/3582108/create-windows-service-from-executable
+* `sbin/vscpd`, the daemon,
+* `bin/vscp-mkpasswd`, the password hash tool,
+* `etc/vscp/`, the configuration file `vscpd.json`, the keys `vscp.key` and `hmac.key`, and a folder for TLS certificates.
 
+The steps below install it in the same folders as on Linux and run it as your own user, which is the simplest on a Mac.
 
-## Setting up the system on MacOS
+### 1. Install the libraries
 
-t.b.d.
-
-### Related Links
-
-
-*  opkg package manager - https://wiki.openwrt.org/doc/techref/opkg
-*  Reflashing - http://circuitco.com/support/index.php?title=Updating_The_Software
-*  Setting up CAN - https://github.com/digitalbond/canbus-beaglebone
-*  Testing CAN - https://groups.google.com/forum/#!msg/beagleboard/MLJFSCh_J-w/fX1r6E_AvIoJ
-* http://e2e.ti.com/support/arm/sitara_arm/f/791/t/154560.aspx?pi69795=2
-*  Touch screen - http://www.carcomputer.co.uk/index.php?/monitors/hdmi-monitors/lilliput-fa1011-np/c/t-10.1-hdmi-touch-screen-monitor
-*  
-
-
- 
-## Getting VSCPD working on an embedded ArchLinuxArm system
-
-ArchLinux is a light-weight Linux distribution which provides a minimalistic framework to start with and gives the user full control on what he wants to do.
-More information on ArchLinux: https://www.archlinux.org/
-
-ArchLinuxArm is the port of ArchLinux packages to popular ARM devices and boards. The minimalistic nature of Arch makes it an excellent candidate to run on embedded devices.
-More information on ArchLinuxArm: https://archlinuxarm.org/
-
-To get up and running with an embedded board and Arch, it's advised to have an x86 host machine with Linux (any distribution will do) installed. This makes partitioning of the SD cards easier.
-
-This guide has been tested with both a Beagleboard-Xm (TI) and a Wandboard (Freescale IMX). Both are ARMV7H architectures.
-
-We're assuming that the embedded devices is running without a display and as such are only building **vscpd**.
-
-### Step 1: Install ArchLinuxArm
-
-The ArchLinuxArm website details the installation instructions for each supported target on their website. Examples for [Wandboard](https://archlinuxarm.org/platforms/armv7/freescale/wandboard) and [Beagleboard-Xm](https://archlinuxarm.org/platforms/armv7/ti/beagleboard-xm).
-
-After installing, connect the board to your network (assuming DHCP). You can SSH to the board by using the default hostname "alarm" or alternatively, look up the IP address assigned by the DHCP server. The default user and password is also set to "alarm". Root password is "root".
-
-If the connection fails, it's time to bring out a serial cable and see what's going wrong. Default serial port settings are 115200baud, 8bits, no parity. For Wandboard you'll need a null-modem serial cable.
-    
-### Step 2: Change hostname, user and password
-
-Having default names for the host and users isn't the best way to have a secured system. So: [Change the hostname](https://wiki.archlinux.org/index.php/Network_configuration#Set_the_hostname),
-
-[add a user](https://wiki.archlinux.org/index.php/users_and_groups#Example_adding_a_user) 
-
-and [remove](https://wiki.archlinux.org/index.php/users_and_groups#Other_examples_of_user_management) the default 'alarm' user. Don't forget to change the root password!
-
-Obviously, this is a good point to setup network settings, time & date (ntpd) etc etc. The [ArchLinux Wiki](https://wiki.archlinux.org/) is an excellent source of information and applicable to ArchLinuxArm since they're using the same packages.
-    
-### Step 3: Update and install required packages
-
-    
-One of the obvious differences to Debian based systems, is that Arch is using [pacman](https://wiki.archlinux.org/index.php/Pacman) (no, not the game) as a package manager. It takes some getting used to but is extremely user friendly. Rebuilding packages is a breeze as you'll see.
-
-These commands need to be executed with root privileges, so:
+The daemon uses libraries from [Homebrew](https://brew.sh). Install them with
 
 ```bash
-    su
-```    
-    
-and provide your root password.
+brew install expat curl openssl@4 libsodium
+```
 
-To run a full system upgrade:
+The package is built with the Homebrew libraries of its time. `otool -L sbin/vscpd` shows the ones a package needs; if Homebrew has moved on to a new major version (for example of OpenSSL), install the version listed there.
+
+### 2. Download, check and unpack
+
+Download the tar.gz and `SHA256SUMS-tgz-macos` from the release, check the download and unpack it:
 
 ```bash
-pacman -Syu
+shasum -a 256 -c SHA256SUMS-tgz-macos
+tar xzf vscp-tcpip-daemon-<version>-Darwin.tar.gz
+cd vscp-tcpip-daemon-<version>-Darwin
 ```
 
-To install a package, simply enter:
+The programs are not signed by Apple. If you downloaded with a web browser, remove the quarantine flag, or macOS refuses to start them:
 
 ```bash
-pacman -S xxx
+xattr -dr com.apple.quarantine .
 ```
 
-where xxx is the package name.
-
-Following packages are required for this guide:
-
-*  git
-*  gcc
-*  make
-*  libpcap
-*  fakeroot
-*  screen  
-    
-Remember to exit root
+### 3. Install the files
 
 ```bash
-exit
+sudo mkdir -p /usr/local/sbin /usr/local/bin /etc/vscp
+sudo cp sbin/vscpd /usr/local/sbin/
+sudo cp bin/vscp-mkpasswd /usr/local/bin/
+sudo cp -Rn etc/vscp/ /etc/vscp/
+sudo mkdir -p /var/lib/vscp/vscpd /var/lib/vscp/drivers/level1 /var/lib/vscp/drivers/level2 /var/log/vscp
+sudo chown -R "$(whoami)" /var/lib/vscp /var/log/vscp /etc/vscp/vscp.key /etc/vscp/hmac.key /etc/vscp/certs
 ```
-    
-It's a good idea to reboot at this point.
 
+`cp -n` does not overwrite a configuration you already have. The last line lets the daemon, run as you, write its data and logs and read its keys. The keys stay readable by you only.
 
-###  Step 4: Get the VSCP sources
+### 4. Configure
 
-    
-You can follow step 7 above or since we have GIT installed:
+Edit `/etc/vscp/vscpd.json` (with `sudo`):
+
+* Set `"runasuser": ""`. There is no `vscp` user on a Mac, and the daemon runs as you.
+* Change the default password of the user `vscp`: run `vscp-mkpasswd`, type the new password twice, and put the output (it starts with `$argon2id$`) in the `password` field of the user in `remoteuser`.
+* The daemon listens on `tcp://127.0.0.1:9598`, this Mac only. To accept connections from other machines, see [interface-address](./configuring_the_vscp_daemon.md#config-tcpip-interface-address).
+
+### 5. Start and test
+
+Start the daemon in the foreground:
 
 ```bash
-git clone https://github.com/grodansparadis/vscp.git
+vscpd -s -c /etc/vscp/vscpd.json -r /var/lib/vscp/vscpd
 ```
 
-In a location you choose.
-
-### Step 5: build VSCP
-
-As root (su), do:
+In another terminal, connect with `nc` (macOS has no telnet) and log in:
 
 ```bash
-cd vscp_software
-./configure --enable-ssl
+nc localhost 9598
+user vscp
+pass secret
 ```
-    
-Modify the makefile so that vscpd is not added to the init.d system, by commenting these two lines in the Makefile.
 
-```bash 
-#	$(INSTALL_PROGRAM) -b -m755 vscpd.startup_script_debian /etc/init.d/vscpd
-#	update-rc.d vscpd defaults
+`+OK` after `pass` means you are in. Type `help` for the commands, or see the [command reference](./tcpip_link_commands.md). Stop the daemon with Ctrl+C. Its log is in `/var/log/vscp/vscpd.log`.
+
+### 6. Start it at login (optional)
+
+To start the daemon when you log in and restart it if it stops, save this as `~/Library/LaunchAgents/org.vscp.vscpd.plist`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>org.vscp.vscpd</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/sbin/vscpd</string>
+    <string>-s</string>
+    <string>-c</string>
+    <string>/etc/vscp/vscpd.json</string>
+    <string>-r</string>
+    <string>/var/lib/vscp/vscpd</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardErrorPath</key>
+  <string>/var/log/vscp/vscpd.stderr.log</string>
+</dict>
+</plist>
 ```
-    
-Start the installation. Optionally, you can use **screen** again.
+
+and load it:
 
 ```bash
-make install
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.vscp.vscpd.plist
 ```
 
-### Step 6: install vscpd in systemd
+`launchctl bootout gui/$(id -u)/org.vscp.vscpd` stops it again. `launchctl print gui/$(id -u)/org.vscp.vscpd` shows its state.
 
-Write the following, as root, to 
+### Drivers on macOS
 
-/etc/systemd/system/vscpd.service:
+On macOS drivers are `.dylib` files, often with a `lib` prefix (for example `libvscpl2drv-automation.dylib`). Put them in `/var/lib/vscp/drivers/level1` or `/var/lib/vscp/drivers/level2`, and in `vscpd.json` give their full name in `path` (Level I) or `path-driver` (Level II): the sample entries end in `.so`, the Linux name. See [Drivers you can use](./available_drivers.md) for the drivers that are made for macOS too.
 
-    [Unit]
-    Description=Very Simple Control Protocol Daemon
-    [Service] 
-    Type=forking 
-    PIDFile=/var/run/vscpd/vscpd.pid 
-    ExecStart=-/usr/local/bin/mqtt-vscpd
-    TimeoutStopSec=1
-    RuntimeDirectory=vscpd
-    [Install]
-    WantedBy=multi-user.target
+## Tools to work with the daemon
 
-Refresh systemd by running
-
-```bash
-systemctl daemon-reload
-```
-    
-You can now start and stop vscpd by doing
-
-```bash
-systemctl start vscpd
-systemctl stop vscpd
-```
-    
-The service will be automatically started upon power up when you do
-
-```bash
-systemctl enable vscpd
-```
-    
-
-## Installing vscpd on Windows
-
-The current version 15.0 is not (yet) available on Windows. You can however use Windows Subsystem for Linux (WSL) to run it if you like. Install instructions is [here](http://localhost:3000). With the system installed follow the Linux install instructions.
-
-
-## MQTT
-
-From this version MQTT is central and the vscp server **must have** a MQTT broker to function. Initial configurations files use the Mosquitto test server (test.mosquitto.org:1883) which is open and free to use for testing. There are other [free and open brokers](https://mntolia.com/10-free-public-private-mqtt-brokers-for-testing-prototyping/) available for test. In a full production environment you should almost always setup your own broker or subscribe to some of the brokers that are available (such as the ones in the lin above).
-
-To test, debug and do work with the VSCP tcp/ip daemon server you also need a MQTT client. We use the [VSCP Works tool](https://github.com/grodansparadis/vscp-works-qt) for much of our work. This tool is currently being rewritten and MQTT support and other functionality is added as time goes.
-
-For development we use the Mosquitto client tools. The main tools we use are [mosquitto_pub](https://mosquitto.org/man/mosquitto_pub-1.html) and [mosquitto_sub](https://mosquitto.org/man/mosquitto_sub-1.html). On a debian based system you can install them with
-
-```bash
-sudo apt install mosquitto-clients
-```
-
-Most samples in this documentation referee to these tools in some way.
-
-Another MQTT tool that is useful to have installed is the [MQTT Explore](http://mqtt-explorer.com/).
-
+* `telnet` or `nc`: connect to port 9598 and type [Link Protocol commands](./tcpip_link_commands.md). The quickest way to see that the daemon works.
+* [VSCP Works](https://github.com/grodansparadis/vscp-works-qt): see the events, send events, and configure nodes over their registers and MDF.
+* [vscp-cli](https://github.com/grodansparadis/vscp-cli): VSCP from the command line and in scripts.
+* [VSCP Simulator](https://github.com/grodansparadis/vscp-simulator): a simulated VSCP node (for example a Blinky) that connects to the daemon, so you can try everything without hardware.
+* [Node-RED](https://github.com/grodansparadis/node-red-contrib-vscp-tcp): VSCP Link Protocol nodes for Node-RED flows.
+* Libraries for your own programs: [C/C++](https://github.com/grodansparadis/vscp-helper-lib), [Python](https://github.com/grodansparadis/pyvscp), [JavaScript/node.js](https://github.com/grodansparadis/node-vscp-tcp).
 
 [filename](./bottom_copyright.md ':include')

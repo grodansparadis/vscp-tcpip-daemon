@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="550" viewBox="0 0 1000 550" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect width="1000" height="560" fill="#ffffff"/>
+<text x="500" y="34" text-anchor="middle" font-size="22" font-weight="bold" fill="#222">The VSCP tcp/ip daemon</text>
+<text x="130" y="72" text-anchor="middle" font-size="15" font-weight="bold" fill="#444">Clients</text>
+<rect x="30" y="88" width="200" height="62" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+<text x="130.0" y="124" text-anchor="middle" font-size="14" fill="#222">VSCP Works</text>
+<line x1="232" y1="119" x2="368" y2="280" stroke="#555" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="30" y="168" width="200" height="62" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+<text x="130.0" y="204" text-anchor="middle" font-size="14" fill="#222">vscp-cli, scripts</text>
+<line x1="232" y1="199" x2="368" y2="280" stroke="#555" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="30" y="248" width="200" height="62" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+<text x="130.0" y="275" text-anchor="middle" font-size="14" fill="#222">Your application</text>
+<text x="130.0" y="293" text-anchor="middle" font-size="14" fill="#222">(C/C++, Python, JS …)</text>
+<line x1="232" y1="279" x2="368" y2="280" stroke="#555" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="30" y="328" width="200" height="62" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+<text x="130.0" y="364" text-anchor="middle" font-size="14" fill="#222">Node-RED</text>
+<line x1="232" y1="359" x2="368" y2="280" stroke="#555" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="30" y="408" width="200" height="62" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="2"/>
+<text x="130.0" y="435" text-anchor="middle" font-size="14" fill="#222">VSCP nodes with</text>
+<text x="130.0" y="453" text-anchor="middle" font-size="14" fill="#222">Ethernet / Wi-Fi</text>
+<line x1="232" y1="439" x2="368" y2="280" stroke="#555" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="370" y="120" width="240" height="320" rx="8" fill="#e5e7eb" stroke="#4b5563" stroke-width="2"/>
+<text x="490" y="170" text-anchor="middle" font-size="24" fill="#222" font-weight="bold">vscpd</text>
+<text x="490" y="220" text-anchor="middle" font-size="14" fill="#333">Link Protocol server</text>
+<text x="490" y="246" text-anchor="middle" font-size="14" fill="#333">users, rights, filters</text>
+<text x="490" y="272" text-anchor="middle" font-size="14" fill="#333">event routing</text>
+<text x="490" y="298" text-anchor="middle" font-size="14" fill="#333">heartbeats, capabilities</text>
+<text x="490" y="324" text-anchor="middle" font-size="14" fill="#333">logging, statistics</text>
+<text x="820" y="72" text-anchor="middle" font-size="15" font-weight="bold" fill="#444">Drivers</text>
+<rect x="720" y="88" width="200" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="820.0" y="112" text-anchor="middle" font-size="14" fill="#222">CAN bus, RS-485</text>
+<text x="820.0" y="130" text-anchor="middle" font-size="14" fill="#222">(Level I nodes)</text>
+<line x1="612" y1="280" x2="718" y2="116" stroke="#555" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="720" y="158" width="200" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="820.0" y="182" text-anchor="middle" font-size="14" fill="#222">Shelly, Tasmota,</text>
+<text x="820.0" y="200" text-anchor="middle" font-size="14" fill="#222">IKEA, P1 meter</text>
+<line x1="612" y1="280" x2="718" y2="186" stroke="#555" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="720" y="228" width="200" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="820.0" y="252" text-anchor="middle" font-size="14" fill="#222">Raspberry Pi: GPIO,</text>
+<text x="820.0" y="270" text-anchor="middle" font-size="14" fill="#222">1-Wire, LCD</text>
+<line x1="612" y1="280" x2="718" y2="256" stroke="#555" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="720" y="298" width="200" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="820.0" y="322" text-anchor="middle" font-size="14" fill="#222">Decision matrix,</text>
+<text x="820.0" y="340" text-anchor="middle" font-size="14" fill="#222">automation, alarms</text>
+<line x1="612" y1="280" x2="718" y2="326" stroke="#555" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="720" y="368" width="200" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="820.0" y="401" text-anchor="middle" font-size="14" fill="#222">Database, logger</text>
+<line x1="612" y1="280" x2="718" y2="396" stroke="#555" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="720" y="438" width="200" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="820.0" y="462" text-anchor="middle" font-size="14" fill="#222">Other VSCP servers</text>
+<text x="820.0" y="480" text-anchor="middle" font-size="14" fill="#222">(tcpiplink, UDP, …)</text>
+<line x1="612" y1="280" x2="718" y2="466" stroke="#555" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="160" y="525" text-anchor="middle" font-size="14" fill="#444">VSCP Link Protocol (tcp:// or tls://, port 9598)</text>
+<text x="820" y="525" text-anchor="middle" font-size="14" fill="#444">Level I (CANAL) and Level II driver API</text>
+</svg>

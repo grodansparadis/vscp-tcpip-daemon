@@ -48,7 +48,13 @@ VSCP Level II drivers write debug information to a log file. The log file for a 
 
 ## Config file
 
-One common problem that will stop the VSCP tcp/ip daemon from running is to have a misconfigured configuration file. This file must be valid JSON and follow the rules. One way to make sure that your configuration file is valid JSON is to use one of the on-line services for this purpose. Just copy the file and paste the content to a site like [this one](https://jsonlint.com/) or [this one](https://jsonformatter.curiousconcept.com/).
+One common problem that will stop the VSCP tcp/ip daemon from running is to have a misconfigured configuration file. This file must be valid JSON and follow the rules. Check that it is valid JSON on the machine itself, so the password hashes in it do not leave it:
+
+```bash
+python3 -m json.tool /etc/vscp/vscpd.json > /dev/null && echo OK
+```
+
+or `jq . /etc/vscp/vscpd.json`. The command shows the line and column of an error.
 
 ## If you need help
 
@@ -60,6 +66,12 @@ For drivers please use the relevant repository.
 
 The first step in any trouble shooting is of course to log as much as possible. Often you find the problem in the configuration file. 
 
-For problems with publishing on MQTT topics it can be wise to setup additional simple topics on a local server so you can see what is going on.
+Some checks that find most problems:
+
+* **Does the daemon run?** `systemctl status vscpd` and `journalctl -u vscpd -e`. Run it in the foreground to see the startup messages: `sudo systemctl stop vscpd` and `sudo -u vscp /usr/sbin/vscpd -s -c /etc/vscp/vscpd.json -r /var/lib/vscp/vscpd`. Set `console-log-level` to `debug` in the `logging` section to see more.
+* **Does it listen?** `ss -ltn | grep 9598`. A new installation listens on `127.0.0.1` only: connect from the same machine, or change `interface-address` in the `tcpip` section (see [the configuration](./configuring_the_vscp_daemon.md#config-tcpip)).
+* **Can you log in?** `telnet localhost 9598`, then `user vscp` and `pass secret` (or your user). `-OK` after `pass` means a wrong user name or password, or that the user may not connect from your address (`allowed_remotes`).
+* **Do events arrive?** Log in, give the `rcvloop` command, and watch events come in. If no events come from a driver, look in the log for errors when the driver was loaded (path, missing library, configuration file), and check the filter of your user.
+* **Does a driver work?** Most drivers have a log of their own and a debug setting in their configuration file. See the documentation of the driver.
 
 [filename](./bottom_copyright.md ':include')

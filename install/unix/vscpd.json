@@ -1,6 +1,6 @@
 {
   "_comment": "VSCP tcp/ip Daemon configuration file — JSON format",
-  "_docs": "https://docs.vscp.org/vscpd/15.0/#/configuring_the_vscp_daemon",
+  "_docs": "https://grodansparadis.github.io/vscp-tcpip-daemon/#/configuring_the_vscp_daemon",
   "runasuser": "vscp",
   "debug": 0,
   "guid": "FF:FF:FF:FF:FF:FF:FF:F5:00:00:00:00:00:00:00:01",

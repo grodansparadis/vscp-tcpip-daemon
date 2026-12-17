@@ -4,7 +4,9 @@
 
 **Note** that a probe can result in none, one or many responses also from a single node on a segment.
 
-A node that want to know what servers/services is available on a segment has two options. Either it listens on the [multicast announcement channel](./multicast_protocol_description_announce.md) for heartbeats and capabilities events over a minute or send a probe **CLASS1.PROTOCOL, Type=26**, High end server/service probe on the segment to immediately discover servers/services.
+A node that want to know what servers/services is available on a segment has two options. Either it listens for heartbeats and capabilities events for a minute (on a segment, or on the [multicast announcement channel](https://grodansparadis.github.io/vscp-doc-spec/#/./vscp_over_multicast)), or it sends a probe, **CLASS1.PROTOCOL, Type=27**, High end server/service probe, on the segment to discover servers/services at once.
+
+The VSCP tcp/ip daemon does not answer probes. It sends its heartbeats and its capabilities event every minute instead, see [Heartbeats](./server_discovery_heartbeats.md).
 
 Note that [Who is there](http://docs.vscp.org/spec/latest/#/./class1.protocol?id=type31-0x1f-who-is-there) event have different response events for Level I and Level II nodes. A level I node respond with [CLASS1.PROTOCOL, Type=32, Who is there response](http://docs.vscp.org/spec/latest/#/./class1.protocol?id=type32-0x20-who-is-there-response). A level II node respond with [CLASS2.PROTOCOL, Type=32 Level II who is response](http://docs.vscp.org/spec/latest/#/./class2.protocol?id=type32-0x20-level-ii-who-is-there-response) to this event.
 
