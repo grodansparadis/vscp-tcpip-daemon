@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+## v26.12.152 - 2026-12-17
+
 - The shipped /etc/vscp/vscpd.json had no remoteuser accounts, so no client could log in. It now has the user vscp with the password secret (admin rights, local connections only); change the password after installing
 - The packages install mk_password_hash (in /usr/bin), the tool that makes the password hashes for vscpd.json
 - The installed daemon did not listen for TCP/IP connections: the shipped /etc/vscp/vscpd.json had an empty tcpip section and vscpd had no default listener. The shipped configuration now listens on tcp://127.0.0.1:9598, and vscpd uses that address (with a warning) when the configuration gives no interface-address
