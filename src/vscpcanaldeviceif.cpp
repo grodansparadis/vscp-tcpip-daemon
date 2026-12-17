@@ -424,10 +424,12 @@ VscpCanalDeviceIf::CanalOpen()
 
     // Check if the driver opened properly
     if (m_openHandle <= 0) {
-        spdlog::error(
-               "Failed to open driver. Will not use it! %ld [%s] ",
-               m_openHandle,
-               m_strPath.c_str());
+        spdlog::error("CanalOpen of the level I driver failed (handle {}), the "
+                      "driver is not used. Driver: {} Configuration: '{}' Flags: {}",
+                      m_openHandle,
+                      m_strPath,
+                      m_strParameter,
+                      m_deviceFlags);
         dlclose(m_hdll);
         return CANAL_ERROR_NOT_OPEN;
     }

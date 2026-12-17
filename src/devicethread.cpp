@@ -294,9 +294,9 @@ deviceThread(void* pdata)
           (LPFNDLL_CANALBLOCKINGSEND)dlsym(hdll, "CanalBlockingSend"));
         dlsym_error = dlerror();
         if (dlsym_error) {
-            spdlog::error(
-              "{}: Unable to get dl entry for CanalBlockingSend. Probably "
-              "Generation 1 driver.",
+            spdlog::debug(
+              "{}: The driver has no CanalBlockingSend (optional, "
+              "generation 1 driver).",
               pDevItem->getName().c_str());
             pDevItem->setProcCanalBlockingSend(nullptr);
         }
@@ -306,9 +306,9 @@ deviceThread(void* pdata)
           (LPFNDLL_CANALBLOCKINGRECEIVE)dlsym(hdll, "CanalBlockingReceive"));
         dlsym_error = dlerror();
         if (dlsym_error) {
-            spdlog::error(
-              "{}: Unable to get dl entry for CanalBlockingReceive. "
-              "Probably Generation 1 driver.",
+            spdlog::debug(
+              "{}: The driver has no CanalBlockingReceive (optional, "
+              "generation 1 driver); CanalReceive and CanalSend are polled.",
               pDevItem->getName().c_str());
             pDevItem->setProcCanalBlockingReceive(nullptr);
         }
@@ -318,8 +318,8 @@ deviceThread(void* pdata)
           (LPFNDLL_CANALGETDRIVERINFO)dlsym(hdll, "CanalGetDriverInfo"));
         dlsym_error = dlerror();
         if (dlsym_error) {
-            spdlog::error("{}: Unable to get dl entry for CanalGetDriverInfo. "
-                          "Probably Generation 1 driver.",
+            spdlog::debug("{}: The driver has no CanalGetDriverInfo "
+                          "(optional, generation 1 driver).",
                           pDevItem->getName().c_str());
             pDevItem->setProcCanalGetDriverInfo(nullptr);
         }
@@ -331,9 +331,17 @@ deviceThread(void* pdata)
 
         // Check if the driver opened properly
         if (pDevItem->getOpenHandle() <= 0) {
-            spdlog::error("Failed to open driver. Will not use it! %ld [{}] ",
+            spdlog::error("{}: CanalOpen of the level I driver failed (handle {}), "
+                          "the driver is not used. Driver: {} Configuration: '{}' "
+                          "Flags: {}. Check the configuration string and flags (see "
+                          "the driver's documentation), that the device exists and that "
+                          "the daemon's user may open it (e.g. member of dialout for a "
+                          "serial port).",
+                          pDevItem->getName(),
                           pDevItem->getOpenHandle(),
-                          pDevItem->getName().c_str());
+                          pDevItem->getPath(),
+                          pDevItem->getConfigurationString(),
+                          pDevItem->getDeviceFlags());
             dlclose(hdll);
             return NULL;
         }
@@ -604,9 +612,14 @@ deviceThread(void* pdata)
         if (0 == pDevItem->getOpenHandle()) {
             // Free the library
             spdlog::error(
-              "{}: [Device tread] Unable to open VSCP "
-              " level II driver (path, config file access rights).",
-              pDevItem->getName().c_str());
+              "{}: VSCPOpen of the level II driver failed, the driver is not used. "
+              "Driver: {} Configuration file: {}. Check that the configuration "
+              "file exists, is valid and can be read by the daemon's user; the "
+              "driver's own log may say more.",
+              pDevItem->getName(),
+              pDevItem->getPath(),
+              pDevItem->getConfigurationString());
+            dlclose(hdll);
             return NULL;
         }
 

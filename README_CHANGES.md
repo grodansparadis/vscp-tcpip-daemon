@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- A Level I driver that fails to open is logged with its name, driver file, configuration string and flags and what to check ("Failed to open driver. Will not use it! %ld [0]" printed a printf placeholder and lost the driver name); the same for Level II drivers, which also no longer leave the library loaded
+- Missing optional CANAL functions (CanalBlockingSend, CanalBlockingReceive, CanalGetDriverInfo) are debug messages, not errors
 - Manual rewritten around the VSCP Link Protocol server: the introduction, start page and setup page described the daemon as an MQTT bridge and said the Link Protocol server was no longer built in. New page "Drivers you can use" lists the VSCP drivers by purpose (CAN adapters, RS-485, other VSCP servers, Shelly/Tasmota/IKEA, Raspberry Pi hardware, decision matrix, automation, alarms, database, templates) and what each does. New overview diagram
 - Manual: the Level II driver API had wrong function names (VSCPBlockingSend/VSCPBlockingReceive for VSCPWrite/VSCPRead) and claimed MQTT/HLO access to the daemon; the driver examples had mqtt sections; the startup switches listed -v twice and a -w that does not exist and missed -s, -r, -u and --console; the file layout, the Windows and macOS setup, the server discovery pages (what the daemon sends every minute) and troubleshooting are corrected; stale pages (MQTT subscriptions, the old web server widgets, the experimental apt repository, the ArchLinux autotools guide) removed
 - The Windows packages shipped an XML configuration file from 2016 as vscpd.json, which the daemon cannot read: they now ship a JSON configuration made from the Linux one, with Windows paths (C:\ProgramData\vscp)
