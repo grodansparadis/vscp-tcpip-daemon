@@ -120,8 +120,8 @@ FetchContent_Declare(
   # never uses.
   # Get URL_HASH
   # curl -sL https://codeload.github.com/grodansparadis/vscp/tar.gz/<commit> | sha256sum
-  URL https://codeload.github.com/grodansparadis/vscp/tar.gz/1071f20f5335bfacc96708e138304da9a2678e33
-  URL_HASH SHA256=48072258dc476030667bab6559d43c1162b1e2a861eb455144f475b862089d5e
+  URL https://codeload.github.com/grodansparadis/vscp/tar.gz/dedd2a08be5543832ff1e5f6293178662f2ad238
+  URL_HASH SHA256=6a61f855c79a44e124262b80cbc44ecde5ad52f7ab4128eb4b2bd9ca729cc857
   ${VSCP_FETCH_CONTENT_OPTIONS}
 )
 # Make the VSCP sources available without adding its standalone library targets

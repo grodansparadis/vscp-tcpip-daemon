@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Build against vscp dedd2a08b (was 1071f20f5): MQTT client clean-session and last-will flags initialised (for drivers built with the same sources), newer class and type definitions, vscp TCP client and MDF fixes
+
 ## v26.12.169 - 2026-12-17
 
 - Databases, the same as in the VSCP MQTT daemon and shared with it in /var/lib/vscp: classtypedb (/var/lib/vscp/vscp_events.sqlite3, VSCP class and type tokens) and maindb (/var/lib/vscp/vscp.sqlite3) with the discovery table of every node seen in an event. The settings were in the configuration file but not used. The package installs the class and type database from /usr/share/vscpd/database unless a newer one is in place, and makes /var/lib/vscp owned by vscp so the daemon can create the main database
