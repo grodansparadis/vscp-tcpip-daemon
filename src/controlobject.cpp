@@ -233,6 +233,10 @@ CControlObject::CControlObject()
 
     m_rootFolder = "/var/lib/vscp/vscpd/";
 
+    // Databases shared with the VSCP MQTT daemon
+    m_pathClassTypeDefinitionDb = VSCP_DEFAULT_CLASSTYPE_DB;
+    m_pathMainDb                = VSCP_DEFAULT_MAIN_DB;
+
     // Default admin user credentials
     m_vscptoken.reserve(SECURE_STRING_MIN_CAPACITY);
     m_driverPassword.reserve(SECURE_STRING_MIN_CAPACITY);
@@ -441,6 +445,18 @@ CControlObject::init(std::string& strcfgfile, std::string& rootFolder)
         m_guid.toString(strguid);
         m_strServerName += std::string(strguid);
     }
+
+    // Databases (after the user change, so a new main database belongs to
+    // the user the daemon runs as). Neither is required to run.
+    CVscpDatabase::loadClassTypes(m_pathClassTypeDefinitionDb,
+                                  m_map_class_id2Token,
+                                  m_map_class_token2Id,
+                                  m_map_type_id2Token,
+                                  m_map_type_token2Id);
+    m_vscpdb.openMainDb(m_pathMainDb,
+                        m_guid.getAsString(),
+                        "local-vscp-daemon",
+                        "The local VSCP daemon (vscpd)");
 
     str = "VSCP Server started - ";
     str += VSCPD_DISPLAY_VERSION;
@@ -836,6 +852,8 @@ CControlObject::cleanup(void)
         spdlog::error("cleanup: Exception occurred when stoping tcp/ip server");
     }
 
+    m_vscpdb.close();
+
     spdlog::debug("Controlobject:  Cleanup done.");
 
     return true;
@@ -1160,6 +1178,27 @@ void
 CControlObject::addKnownNode(cguid& guid, cguid& ifguid, std::string& name)
 {
     ; // TODO
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// discovery
+//
+
+void
+CControlObject::discovery(const vscpEvent* pev)
+{
+    if ((nullptr == pev) || !m_vscpdb.isOpen()) {
+        return;
+    }
+
+    cguid guid(pev->GUID);
+    std::string isoTime;
+    if (1 == m_vscpdb.discover(guid.getAsString(), isoTime)) {
+        spdlog::info("Discovery: new node {} (class {} type {})",
+                     guid.getAsString(),
+                     pev->vscp_class,
+                     pev->vscp_type);
+    }
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -2261,6 +2300,15 @@ CControlObject::readConfiguration(const std::string& strcfgfile)
     get_string(j, "runasuser", m_runAsUser);
     get_string(j, "servername", m_strServerName);
 
+    // Databases shared with the VSCP MQTT daemon. An empty "maindb" turns
+    // discovery off. "discoverydb" is accepted for compatibility; discovery
+    // is kept in maindb, as in the MQTT daemon.
+    get_string(j, "classtypedb", m_pathClassTypeDefinitionDb);
+    get_string(j, "maindb", m_pathMainDb);
+    spdlog::debug("ReadConfig: 'classtypedb' = {} 'maindb' = {}",
+                  m_pathClassTypeDefinitionDb,
+                  m_pathMainDb);
+
     // GUID is set from mac address or IP address if not explicitly specified.
     // This is done in the constructor
     if (j.contains("guid") && j["guid"].is_string()) {
@@ -2277,6 +2325,8 @@ CControlObject::readConfiguration(const std::string& strcfgfile)
         const json& g = j["general"];
         get_string(g, "runasuser", m_runAsUser);
         get_string(g, "servername", m_strServerName);
+        get_string(g, "classtypedb", m_pathClassTypeDefinitionDb);
+        get_string(g, "maindb", m_pathMainDb);
         if (g.contains("guid") && g["guid"].is_string()) {
             m_guid.getFromString(g["guid"].get<std::string>());
             spdlog::debug("ReadConfig: Read general 'guid' GUID={}.", m_guid.toString() );
@@ -2690,6 +2740,9 @@ clientMsgWorkerThread(void* userdata)
               "sinaled it was triggered but queue was empty).");
             continue;
         }
+
+        // Record new nodes in the discovery table
+        pObj->discovery(pev);
 
         // Send event to all Level II clients (not to ourselves)
         pObj->getClientList().sendEventAllClients(pev, pev->obid);

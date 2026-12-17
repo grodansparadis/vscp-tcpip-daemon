@@ -150,6 +150,9 @@ processMainReceiveQueue(CTcpipSrv* server)
             break;
         }
 
+        // Record new nodes in the discovery table
+        server->getControlObject()->discovery(pev);
+
         clientList.sendEventAllClients(pev, pev->obid);
         vscp_deleteEvent_v2(&pev);
     }

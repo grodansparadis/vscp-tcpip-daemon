@@ -23,6 +23,20 @@ for d in /var/lib/vscp /var/lib/vscp/drivers /var/lib/vscp/drivers/level1 \
   mkdir -p "$d"
 done
 chown -R vscp:vscp /var/lib/vscp/vscpd /var/log/vscp
+# The daemons create their shared main database (vscp.sqlite3) here
+chown vscp:vscp /var/lib/vscp
+
+# The VSCP class and type database (classtypedb), shared by vscpd and
+# mqttvscpd in /var/lib/vscp. The package keeps its copy in /usr/share/vscpd/database and
+# installs it when there is none or the packaged one is newer, so a newer
+# file from https://www.vscp.org/events is kept.
+DBSRC=/usr/share/vscpd/database/vscp_events.sqlite3
+DBDST=/var/lib/vscp/vscp_events.sqlite3
+mkdir -p /var/lib/vscp
+if [ -f "$DBSRC" ] && { [ ! -f "$DBDST" ] || [ "$DBSRC" -nt "$DBDST" ]; }; then
+  cp -p "$DBSRC" "$DBDST"
+  chmod 0644 "$DBDST"
+fi
 chmod 0755 /var/lib/vscp /var/lib/vscp/drivers /var/lib/vscp/drivers/level1 /var/lib/vscp/drivers/level2
 chmod 0750 /var/lib/vscp/vscpd /var/log/vscp
 

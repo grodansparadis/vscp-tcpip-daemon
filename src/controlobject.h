@@ -45,6 +45,7 @@
 #include "tcpipsrv.h"
 #include "userlist.h"
 #include "vscp-stats-udp.h"
+#include "vscp_database.h"
 #include <vscp.h>
 
 #include <atomic>
@@ -240,6 +241,28 @@ class CControlObject {
         @param name Symbolic name for node.
     */
     void addKnownNode(cguid& guid, cguid& ifguid, std::string& name);
+
+    /*!
+        Record the GUID of an event in the discovery table of the main
+        database (maindb) if it is new. Called for every event the daemon
+        distributes.
+        @param pev Event
+    */
+    void discovery(const vscpEvent* pev);
+
+    /// Class token ("CLASS1.MEASUREMENT") from the class/type database
+    std::string getTokenFromClassId(uint16_t id)
+    {
+        auto it = m_map_class_id2Token.find(id);
+        return (m_map_class_id2Token.end() == it) ? std::string() : it->second;
+    }
+
+    /// Type token ("TEMPERATURE") from the class/type database
+    std::string getTokenFromTypeId(uint16_t cid, uint16_t tid)
+    {
+        auto it = m_map_type_id2Token.find(((uint32_t) cid << 16) + tid);
+        return (m_map_type_id2Token.end() == it) ? std::string() : it->second;
+    }
 
     /*!
         Get the GUID of the control object.
@@ -499,18 +522,13 @@ class CControlObject {
       m_map_type_token2Id; // type_token -> ((vscp_class << 16) + vscp_type)
 
     /*!
-    Path to discovery database
-    Set empty to disable functionality
-*/
+        Path to the main database (maindb, holds the discovery table).
+        Shared with the VSCP MQTT daemon. Set empty to disable discovery.
+    */
     std::string m_pathMainDb;
-    sqlite3* m_db_vscp_daemon;
 
-    std::map<std::string, std::string>
-      m_map_discoveryGuidToName; // key = GUID, value = name
-
-    // Protects m_map_discoveryGuidToName, discovery db writes and discovery
-    // publish. discovery() is called concurrently from all device threads.
-    pthread_mutex_t m_mutex_discovery;
+    /// The main database and the known (discovered) nodes
+    CVscpDatabase m_vscpdb;
 
     //**************************************************************************
     //                            LOGGER (SPDLOG)

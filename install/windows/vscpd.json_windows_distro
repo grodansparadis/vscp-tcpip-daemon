@@ -4,9 +4,9 @@
   "debug": 0,
   "guid": "FF:FF:FF:FF:FF:FF:FF:F5:00:00:00:00:00:00:00:01",
   "servername": "The VSCP daemon",
-  "classtypedb": "C:\\ProgramData\\vscp\\vscpd\\vscp_events.sqlite3",
-  "maindb": "C:\\ProgramData\\vscp\\vscpd\\vscp.sqlite3",
-  "discoverydb": "C:\\ProgramData\\vscp\\vscpd\\vscp.sqlite3",
+  "classtypedb": "C:\\ProgramData\\vscp\\vscp_events.sqlite3",
+  "maindb": "C:\\ProgramData\\vscp\\vscp.sqlite3",
+  "discoverydb": "C:\\ProgramData\\vscp\\vscp.sqlite3",
   "vscpkey": "C:\\ProgramData\\vscp\\vscp.key",
   "logging": {
     "file-enable-log": true,

@@ -173,6 +173,7 @@ set(VSCPD_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/devicelist.cpp"    
     "${CMAKE_CURRENT_SOURCE_DIR}/src/clientlist.cpp" 
     "${CMAKE_CURRENT_SOURCE_DIR}/src/vscp-stats-udp.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/vscp_database.cpp"
     "${vscp_SOURCE_DIR}/src/vscp/common/guid.cpp"
     "${vscp_SOURCE_DIR}/src/vscp/common/vscphelper.cpp"
     "${vscp_SOURCE_DIR}/src/vscp/common/vscpdatetime.cpp"
@@ -419,6 +420,12 @@ else()
         RENAME vscpd
     )
 endif()
+
+# The VSCP class and type database. The package scripts copy it to
+# /var/lib/vscp, where vscpd and mqttvscpd share it (a file there owned by
+# two packages would make them conflict).
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/install/database/vscp_events.sqlite3"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/vscpd/database")
 
 # Man page: man/vscpd.8.md is converted with pandoc in man/CMakeLists.txt
 

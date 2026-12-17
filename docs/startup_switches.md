@@ -13,7 +13,7 @@ vscpd [-s] [-c config-file] [-r root-folder] [-k key] [-u host:port] [-d flags] 
 | -g | Print the license notice (GPL-2.0). |
 | -s | Standalone: run in the foreground and do not become a background daemon (stop it with Ctrl+C). The systemd service starts the daemon with `-s`, as systemd keeps it in the background. Without `-s` the daemon detaches from the terminal and writes its process id to `/var/run/vscpd.pid`. |
 | -c *file* | The configuration file. **Default:** `/etc/vscp/vscpd.json` (Linux, macOS), `c:\ProgramData\vscp\vscpd.json` (Windows). See [The configuration file](./configuring_the_vscp_daemon.md). |
-| -r *folder* | The root folder of the daemon, where it keeps its databases and other data. **Default:** `/var/lib/vscp/vscpd/` (Linux, macOS), `c:\ProgramData\vscp\vscpd\` (Windows). |
+| -r *folder* | The root folder of the daemon, where it keeps its data (the databases are set in the configuration file). **Default:** `/var/lib/vscp/vscpd/` (Linux, macOS), `c:\ProgramData\vscp\vscpd\` (Windows). |
 | -k *key* | The 256-bit system key, as 64 hexadecimal characters, used for encryption and decryption. The `vscpkey` setting in the configuration file can name a file with the key instead. |
 | -u *host:port* | Send connection statistics as JSON over UDP to a collector (`[address]:port` for IPv6). Can be given more than once. Off by default. See [Connection statistics over UDP](./statistics_udp.md). |
 | -d *flags* | Debug flags, hexadecimal (0x…) or decimal. |

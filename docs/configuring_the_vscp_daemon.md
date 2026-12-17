@@ -38,9 +38,9 @@ The sample configuration file that is installed holds a lot of information. You 
   "servername": "The VSCP tcp/ip daemon on hostx",
 
   "database" : {
-    "classtypedb": "/var/lib/vscp/vscpd/vscp_events.sqlite3",
-    "maindb": "/var/lib/vscp/vscpd/vscp.sqlite3",
-    "discoverydb": "/var/lib/vscp/vscpd/vscp.sqlite3",
+    "classtypedb": "/var/lib/vscp/vscp_events.sqlite3",
+    "maindb": "/var/lib/vscp/vscp.sqlite3",
+    "discoverydb": "/var/lib/vscp/vscp.sqlite3",
   },
 
   "security" : {
@@ -53,7 +53,7 @@ The sample configuration file that is installed holds a lot of information. You 
     "file-enable-log": true,
     "file-log-level": "debug",
     "file-pattern": "[vscp: %c] [%^%l%$] %v",
-    "file-path": "/var/log/vscp/vscpd:.log",
+    "file-path": "/var/log/vscp/vscpd.log",
     "file-max-size": 5242880,
     "file-max-files": 7,
     "console-enable-log": true,
@@ -72,13 +72,13 @@ The sample configuration file that is installed holds a lot of information. You 
 
 ## Location of the configuration file
 
-The daemon needs a configuration file called **vscpd:.json**. The server will not start without this file nor if the file contains invalid information or information on invalid format. Normally the installation program will create a default file.
+The daemon needs a configuration file called **vscpd.json**. The server will not start without this file nor if the file contains invalid information or information on invalid format. Normally the installation program will create a default file.
 
 On most machines the configuration file will be located in 
 
-    /etc/vscp/vscpd:.json
+    /etc/vscp/vscpd.json
     
-The location that is searched to find the configuration file can be changed with switches when you start the daemon. see the section about [startup switches](http://www.vscp.org/docs/vscpd:/doku.php?id=vscp_daemon_startup_switches) for each platform.
+The location that is searched to find the configuration file can be changed with switches when you start the daemon. see the section about [startup switches](./startup_switches.md) for each platform.
 
 ## To think about before you start :id=think-before
 
@@ -102,7 +102,7 @@ For most users the IPv4 address of the machine the VSCP tcp/ip daemon is install
 
 The configuration file is a standard JSON file that contains information that tells the VSCP tcp/ip daemon what to do and how it should be done. The information in it is divided into sections and this documentation and each section and it's content is described below.
 
-You can view a sample configuration file [here](https://github.com/grodansparadis/vscp/blob/master/resources/linux/vscpd:.json).
+You can view a sample configuration file [here](https://github.com/grodansparadis/vscp-tcpip-daemon/blob/main/install/unix/vscpd.json).
 
 ## The general section :id=config-general
 
@@ -114,9 +114,9 @@ In the general section you find settings that are common to all components of th
 "servername" : "The VSCP tcp/ip daemon on host",
 
 "database" : {
-  "classtypedb" : "/var/lib/vscp/vscpd:/vscp_events.sqlite3",
-  "maindb" : "/var/lib/vscp/vscpd:/vscp.sqlite3",
-  "discoverydb" : "/var/lib/vscp/vscpd:/vscp.sqlite3",
+  "classtypedb" : "/var/lib/vscp/vscp_events.sqlite3",
+  "maindb" : "/var/lib/vscp/vscp.sqlite3",
+  "discoverydb" : "/var/lib/vscp/vscp.sqlite3",
 }
 
 "security" : {
@@ -129,7 +129,7 @@ In the general section you find settings that are common to all components of th
     "file-enable-log": true,
     "file-log-level" : "debug",
     "file-pattern" : "[vscpd %c] [%^%l%$] %v",
-    "file-path" : "/var/log/vscp/vscpd:.log",
+    "file-path" : "/var/log/vscp/vscpd.log",
     "file-max-size" : 5242880,
     "file-max-files" : 7,
     "console-enable-log": false,
@@ -137,7 +137,7 @@ In the general section you find settings that are common to all components of th
     "console-pattern" : "[vscpd %c] [%^%l%$] %v",
     "syslog-enable-log" : true,
     "syslog-log-level" : "info",
-    "syslog-ident" : "vscpd:",
+    "syslog-ident" : "vscpd",
     "udp-enable-log": true,
     "udp-log-level" : "info",
     "udp-pattern" : "[vscpd] [%^%l%$] %v",
@@ -181,15 +181,16 @@ If set this real text name will be used as an identifier for the server along wi
 but you should set this to a name that makes it easy to identify your server. The daemon sends it, together with [the GUID of the daemon](#config-general-guid), in its Level II heartbeat events (CLASS2.INFORMATION, HEART_BEAT) and in its high end server capabilities events.
 
 ### classtypedb :id=config-general-classtypedb
-This is a path to a sqlite3 database file that holds information about VSCP events and can give symbolic output from the VSCP tcp/ip daemon. You can for instance have topics that display class or type as token instead of the numerical code. Live this entry blank if you have no interest in this.
+The path to the VSCP class and type database, an SQLite file with every VSCP class and type and their tokens (such as `CLASS1.MEASUREMENT` and `TEMPERATURE`). The daemon reads it at start. Leave it empty to not use it. **Default:** `/var/lib/vscp/vscp_events.sqlite3`.
 
-Events are added to the VSCP specification as times go by. The database installed with the VSCP tcp/ip daemon is the current at the moment of the release. If you want to update you can find the latest version [here](https://www.vscp.org/events/vscp_events.sqlite3). Update information is [here](https://www.vscp.org/events/version.json). 
+The VSCP daemon and the [VSCP MQTT daemon](https://github.com/grodansparadis/vscp-mqtt-daemon) share this file. The packages of both install the copy that was current when they were built (it is kept in `/usr/share/vscpd/database`) unless the file in /var/lib/vscp is newer.
 
-Load the latest file with
+Events are added to the VSCP specification as time goes by. The latest version is [here](https://www.vscp.org/events/vscp_events.sqlite3), and what is in it [here](https://www.vscp.org/events/version.json). Load it with
 
 ```bash
 cd /var/lib/vscp
-sudo wget https://www.vscp.org/events/vscp_events.sqlite3
+sudo wget -N https://www.vscp.org/events/vscp_events.sqlite3
+sudo systemctl restart vscpd
 ```
 
 ### security
@@ -216,9 +217,18 @@ This is the path to a 256-bit encryption key used for HMAC-SHA-256. Used for the
 Variable text token used as seed for some operations.
 
 ### maindb :id=config-general-maindb
-THis is the main database file for the VSCP tcp/ip daemon. It's main content is the discovery database which is used to collect information about nodes in the system. 
+The path to the main database of the daemon, an SQLite file. **Default:** `/var/lib/vscp/vscp.sqlite3`. The daemon creates it if it is missing, so the folder must be writable for the user the daemon runs as (the package makes /var/lib/vscp owned by vscp). Leave it empty to turn discovery off.
 
-This entry must point to a named file in a location that is writable (default is _/var/lib/vscp/vscpd:/vscp.sqlite3_)
+It holds the **discovery** table: every node (GUID) the daemon has seen in an event, with the time it was first seen, and the daemons themselves. A new node is logged as *Discovery: new node …*. Look at it with
+
+```bash
+sqlite3 /var/lib/vscp/vscp.sqlite3 "SELECT date,guid,name,description FROM discovery"
+```
+
+The VSCP daemon and the [VSCP MQTT daemon](https://github.com/grodansparadis/vscp-mqtt-daemon) share the file and its discovery table, and do the same with it: a node either daemon sees is known to both. They can run at the same time.
+
+### discoverydb :id=config-general-discoverydb
+Accepted for compatibility. Discovery is kept in [maindb](#config-general-maindb), as in the VSCP MQTT daemon; set it to the same file.
 
 ### vscpkey :id=config-general-vscpkey
 This is the path to a security key that the VSCP tcp/ip daemon use to encrypt/decrypt information with. The default is _/var/vscp/vscp.key_ This file should only be editable by the root user and also not be possible to read by any one else.
@@ -227,7 +237,7 @@ This is the path to a security key that the VSCP tcp/ip daemon use to encrypt/de
 This is the debug level. Zero is no debugging. A higher number is different levels of debugging detail.
 
 ### logging :id=config-general-logging
-This is the log console and file settings. Default is to log to the logfile */var/log/vscp/vscpd:.log* on Linux and *\program files (x86)\vscp\vscp.log* on Windows. The exception is at vscpd: start up, before the configuration file is read and the configured location for the log file is unknown, here logging is done to the console and on Linux also to the syslog.
+This is the log console and file settings. Default is to log to the logfile */var/log/vscp/vscpd.log* on Linux and *\program files (x86)\vscp\vscp.log* on Windows. The exception is at vscpd start up, before the configuration file is read and the configured location for the log file is unknown, here logging is done to the console and on Linux also to the syslog.
 
 Modes for logging can be set as of below. In debug/trace mode the debug flag above defines how much info is logged.
 
@@ -253,7 +263,7 @@ Log file pattern as described [here](https://github.com/gabime/spdlog/wiki/3.-Cu
 
 ##### file-path :id=config-general-logging-file-path
 
-Path to log file. Default is on Linux is */var/log/vscp/vscpd:.log*
+Path to log file. Default is on Linux is */var/log/vscp/vscpd.log*
 
 ##### file-max-size :id=config-general-logging-file-max-size
 Max size for log file. It will be rotated if over this size. Default is 10 Mb.
@@ -303,7 +313,7 @@ Log level for console log. Default is "info".
 | "off" | No logging |
 
 ##### syslog-ident :id=config-general-logging-syslog-ident
-This set to "vscpd:" as default and is the program identifier tag that gets attached to every log line syslog receives from your application — it's how syslog (and anything reading its output) knows which program sent a given message.
+This set to "vscpd" as default and is the program identifier tag that gets attached to every log line syslog receives from your application — it's how syslog (and anything reading its output) knows which program sent a given message.
 
 #### Logging to UDP
 
@@ -449,7 +459,7 @@ Level II drivers can handle the full VSCP abstraction and don't have the small l
     "enable" : false,
     "name" : "Logger",
     "path-driver" : "/var/lib/vscp/drivers/level2/vscpl2drv-logger.so",
-    "path-config" : "/var/lib/vscp/vscpd:/logger2.conf",
+    "path-config" : "/var/lib/vscp/vscpd/logger2.conf",
     "guid" : "FF:FF:FF:FF:FF:FF:FF:F5:02:00:00:00:00:00:00:01",
 },
 ```

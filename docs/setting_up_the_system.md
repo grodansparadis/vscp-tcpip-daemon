@@ -17,7 +17,7 @@ sudo apt install ./vscp-tcpip-daemon_<version>_<bookworm or trixie>_<amd64, arm6
 (with the name of the file you downloaded). The package
 
 * creates the system user and group **vscp**, which the daemon runs as,
-* creates the folders the daemon and its drivers use: `/var/lib/vscp/vscpd` (the daemon's home and databases), `/var/lib/vscp/drivers/level1` and `/var/lib/vscp/drivers/level2` (drivers) and `/var/log/vscp` (logs),
+* creates the folders the daemon and its drivers use: `/var/lib/vscp` (the databases the daemon shares with the VSCP MQTT daemon), `/var/lib/vscp/vscpd` (the daemon's home), `/var/lib/vscp/drivers/level1` and `/var/lib/vscp/drivers/level2` (drivers) and `/var/log/vscp` (logs),
 * gives the vscp group read access to the keys and certificates in `/etc/vscp` (they are not readable by other users),
 * installs the systemd service `vscpd.service`, enables it so the daemon starts at boot, and starts it.
 
