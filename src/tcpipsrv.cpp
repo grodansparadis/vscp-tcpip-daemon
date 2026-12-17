@@ -1895,7 +1895,7 @@ CTcpipSrv::handleClientSend(struct mg_connection* conn)
           event.vscp_class,
           event.vscp_type);
 
-        spdlog::error("%s", strErr.c_str());
+        spdlog::error("{}", strErr);
 
         write(conn,
               MSG_MOT_ALLOWED_TO_SEND_EVENT,
@@ -1921,7 +1921,7 @@ CTcpipSrv::handleClientSend(struct mg_connection* conn)
           event.vscp_class,
           event.vscp_type);
 
-        spdlog::error("%s", strErr.c_str());
+        spdlog::error("{}", strErr);
 
         write(conn,
               MSG_MOT_ALLOWED_TO_SEND_EVENT,
@@ -1947,7 +1947,7 @@ CTcpipSrv::handleClientSend(struct mg_connection* conn)
           event.vscp_class,
           event.vscp_type);
 
-        spdlog::error("%s", strErr.c_str());
+        spdlog::error("{}", strErr);
 
         write(conn,
               MSG_MOT_ALLOWED_TO_SEND_EVENT,
@@ -1972,7 +1972,7 @@ CTcpipSrv::handleClientSend(struct mg_connection* conn)
           event.vscp_class,
           event.vscp_type);
 
-        spdlog::error("%s", strErr.c_str());
+        spdlog::error("{}", strErr);
 
         write(conn,
               MSG_MOT_ALLOWED_TO_SEND_EVENT,
@@ -1997,7 +1997,7 @@ CTcpipSrv::handleClientSend(struct mg_connection* conn)
           event.vscp_class,
           event.vscp_type);
 
-        spdlog::error("%s", strErr.c_str());
+        spdlog::error("{}", strErr);
 
         write(conn,
               MSG_MOT_ALLOWED_TO_SEND_EVENT,
@@ -2875,7 +2875,7 @@ CTcpipSrv::handleClientPassword(struct mg_connection* conn)
           vscp_str_format(("[TCP/IP srv] User [%s] not allowed to connect.\n"),
                           (const char*)pUserItem->getUserName().c_str());
 
-        spdlog::error("%s", strErr.c_str());
+        spdlog::error("{}", strErr);
         pClientItem->recordLoginFailure(pUserItem->getUserName(), "wrong-password");
         write(conn, MSG_PASSWORD_ERROR, strlen(MSG_PASSWORD_ERROR));
 
@@ -2906,7 +2906,7 @@ CTcpipSrv::handleClientPassword(struct mg_connection* conn)
           vscp_str_format(("[TCP/IP srv] Host [%s] not allowed to connect.\n"),
                           (const char*)remoteaddr.c_str());
 
-        spdlog::error("%s", strErr.c_str());
+        spdlog::error("{}", strErr);
         pClientItem->recordLoginFailure(pUserItem->getUserName(), "host-denied");
         write(conn, MSG_INVALID_REMOTE_ERROR, strlen(MSG_INVALID_REMOTE_ERROR));
         return false;
@@ -3812,7 +3812,7 @@ tcpip_event_handler(struct mg_connection* conn, int ev, void* ev_data)
         if (!hosts_access(&wrap_req)) {
             // Access is denied
             if (!stcp_socket_get_address(conn, address, 1024)) {
-                spdlog::error("Client connection from %s "
+                spdlog::error("Client connection from {} "
                               "denied access by tcpd.",
                               address);
             }

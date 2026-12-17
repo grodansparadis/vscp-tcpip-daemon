@@ -1,0 +1,19 @@
+[Unit]
+Description=VSCP TCP/IP daemon
+Documentation=man:vscpd(8) https://docs.vscp.org/vscpd
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=@VSCPD_SYSTEMD_TYPE@
+@VSCPD_SYSTEMD_NOTIFY@
+ExecStart=@CMAKE_INSTALL_FULL_SBINDIR@/vscpd -s -c /etc/vscp/vscpd.json -r /var/lib/vscp/vscpd
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+User=vscp
+Group=vscp
+WorkingDirectory=/var/lib/vscp/vscpd
+
+[Install]
+WantedBy=multi-user.target

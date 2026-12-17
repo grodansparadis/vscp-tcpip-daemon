@@ -1,0 +1,15 @@
+#!/bin/sh
+# Before removal (Debian: "remove"; RPM: 0 = uninstall). Stops the daemon.
+set -e
+
+case "$1" in
+  remove|0) ;;
+  *) exit 0 ;;
+esac
+
+if [ -d /run/systemd/system ] && command -v systemctl >/dev/null; then
+  systemctl stop vscpd.service || true
+  systemctl disable vscpd.service || true
+fi
+
+exit 0

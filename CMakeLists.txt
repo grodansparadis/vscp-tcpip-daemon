@@ -417,21 +417,34 @@ endif()
 
 # Man page: man/vscpd.8.md is converted with pandoc in man/CMakeLists.txt
 
-# systemd unit file (Linux only)
+# systemd unit file and the folders the daemon needs (Linux only)
 if(UNIX AND NOT APPLE)
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/service/systemd/vscpd.service.simple")
-        install(FILES
-            "${CMAKE_CURRENT_SOURCE_DIR}/service/systemd/vscpd.service.simple"
-            DESTINATION "${CMAKE_INSTALL_LIBDIR}/systemd/system"
-            RENAME vscpd.service
-        )
-    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/service/systemd/vscpd.service.notify")
-        install(FILES
-            "${CMAKE_CURRENT_SOURCE_DIR}/service/systemd/vscpd.service.notify"
-            DESTINATION "${CMAKE_INSTALL_LIBDIR}/systemd/system"
-            RENAME vscpd.service
-        )
+    # Type=notify when the daemon tells systemd it is ready (libsystemd found)
+    if(SYSTEMD_FOUND)
+        set(VSCPD_SYSTEMD_TYPE "notify")
+        set(VSCPD_SYSTEMD_NOTIFY "NotifyAccess=main")
+    else()
+        set(VSCPD_SYSTEMD_TYPE "simple")
+        set(VSCPD_SYSTEMD_NOTIFY "")
     endif()
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/service/systemd/vscpd.service.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/vscpd.service"
+        @ONLY
+    )
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/vscpd.service"
+        DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/systemd/system"
+    )
+
+    # Empty folders: the daemon's home and the driver folders. The package
+    # scripts (install/unix/package) set their owner and create the vscp user.
+    foreach(VSCPD_DIR
+            /var/lib/vscp/vscpd
+            /var/lib/vscp/drivers/level1
+            /var/lib/vscp/drivers/level2
+            /var/log/vscp)
+        install(DIRECTORY DESTINATION "${VSCPD_DIR}")
+    endforeach()
 endif()
 
 # ---- CPack packaging ----
@@ -451,6 +464,9 @@ set(CPACK_PACKAGE_HOMEPAGE_URL     "https://www.vscp.org")
 set(CPACK_RESOURCE_FILE_LICENSE    "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
 set(CPACK_RESOURCE_FILE_README     "${CMAKE_CURRENT_SOURCE_DIR}/README.md")
 set(CPACK_STRIP_FILES              ON)
+# Folders in the packages get 0755, whatever the umask of the build
+set(CPACK_INSTALL_DEFAULT_DIRECTORY_PERMISSIONS
+    OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 
 if(UNIX AND NOT APPLE)
     set(CPACK_SET_DESTDIR ON)
@@ -480,6 +496,12 @@ set(CPACK_DEBIAN_PACKAGE_SUGGESTS     "mosquitto")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER   "${CPACK_PACKAGE_CONTACT}")
 set(CPACK_DEBIAN_FILE_NAME            DEB-DEFAULT)
 set(CPACK_DEB_COMPONENT_INSTALL       OFF)
+# Create the vscp user and folders, and start the daemon with systemd
+set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
+    "${CMAKE_CURRENT_SOURCE_DIR}/install/unix/package/postinst"
+    "${CMAKE_CURRENT_SOURCE_DIR}/install/unix/package/prerm"
+    "${CMAKE_CURRENT_SOURCE_DIR}/install/unix/package/postrm")
+set(CPACK_DEBIAN_PACKAGE_CONTROL_STRICT_PERMISSION ON)
 
 # ---- RPM (Linux) ----
 set(CPACK_RPM_PACKAGE_GROUP           "Applications/System")
@@ -487,6 +509,12 @@ set(CPACK_RPM_PACKAGE_LICENSE         "GPLv2")
 set(CPACK_RPM_PACKAGE_REQUIRES        "openssl-libs")
 set(CPACK_RPM_PACKAGE_URL             "${CPACK_PACKAGE_HOMEPAGE_URL}")
 set(CPACK_RPM_FILE_NAME               RPM-DEFAULT)
+set(CPACK_RPM_POST_INSTALL_SCRIPT_FILE   "${CMAKE_CURRENT_SOURCE_DIR}/install/unix/package/postinst")
+set(CPACK_RPM_PRE_UNINSTALL_SCRIPT_FILE  "${CMAKE_CURRENT_SOURCE_DIR}/install/unix/package/prerm")
+set(CPACK_RPM_POST_UNINSTALL_SCRIPT_FILE "${CMAKE_CURRENT_SOURCE_DIR}/install/unix/package/postrm")
+# The package owns its own folders, not the system ones they are in
+set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
+    /var /var/lib /var/log /usr/lib/systemd /usr/lib/systemd/system /etc/init.d)
 
 # ---- NSIS (Windows installer) ----
 set(CPACK_NSIS_DISPLAY_NAME           "VSCP TCP/IP Daemon ${VSCPD_VERSION_MAJOR}.${VSCPD_VERSION_MINOR}.${VSCPD_VERSION_PATCH}")

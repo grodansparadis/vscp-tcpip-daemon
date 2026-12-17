@@ -100,6 +100,8 @@ extern "C" {
 #include "spdlog/sinks/stdout_color_sinks.h"
 #include "spdlog/sinks/udp_sink.h"
 #include "spdlog/spdlog.h"
+
+#include <filesystem>
 #ifndef WIN32
 #include <syslog.h> // for LOG_ERR and other syslog constants
 #endif
@@ -383,6 +385,10 @@ CControlObject::init(std::string& strcfgfile, std::string& rootFolder)
 #endif
 #endif
 
+    // Log as configured from here on. After the user change, so the log
+    // file is created by the user the daemon runs as.
+    setupLogging();
+
     spdlog::debug("Using configuration file: {}", strcfgfile);
 
     //==========================================================================
@@ -437,7 +443,6 @@ CControlObject::init(std::string& strcfgfile, std::string& rootFolder)
     }
 
     str = "VSCP Server started - ";
-    str += "Version: ";
     str += VSCPD_DISPLAY_VERSION;
     str += " - ";
     str += VSCPD_COPYRIGHT;
@@ -548,6 +553,96 @@ CControlObject::run(void)
     spdlog::debug("Mainloop ending");
 
     return true;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// setupLogging
+//
+
+void
+CControlObject::setupLogging(void)
+{
+    std::vector<spdlog::sink_ptr> sinks;
+    std::vector<std::string> errors;
+
+    auto console_sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
+    if (m_bEnableConsoleLog) {
+        console_sink->set_level(m_consoleLogLevel);
+        console_sink->set_pattern(m_consoleLogPattern);
+    }
+    else {
+        console_sink->set_level(spdlog::level::off);
+    }
+    sinks.push_back(console_sink);
+
+    if (m_bEnableFileLog && m_path_to_log_file.length()) {
+        try {
+            std::filesystem::path dir =
+              std::filesystem::path(m_path_to_log_file).parent_path();
+            if (!dir.empty()) {
+                std::filesystem::create_directories(dir);
+            }
+        }
+        catch (const std::exception& ex) {
+            errors.push_back(fmt::format("Can't create the log folder: {}", ex.what()));
+        }
+        try {
+            auto file_sink = std::make_shared<spdlog::sinks::rotating_file_sink_mt>(
+              m_path_to_log_file, m_max_log_size, m_max_log_files);
+            file_sink->set_level(m_fileLogLevel);
+            file_sink->set_pattern(m_fileLogPattern);
+            sinks.push_back(file_sink);
+        }
+        catch (const std::exception& ex) {
+            errors.push_back(fmt::format("Can't open the log file {}: {}",
+                                         m_path_to_log_file,
+                                         ex.what()));
+        }
+    }
+
+#ifdef __linux__
+    if (m_bEnableSysLog) {
+        try {
+            auto syslog_sink = std::make_shared<spdlog::sinks::syslog_sink_mt>(
+              m_sysLogIdent, LOG_PID, LOG_DAEMON, false);
+            syslog_sink->set_level(m_sysLogLevel);
+            sinks.push_back(syslog_sink);
+        }
+        catch (const std::exception& ex) {
+            errors.push_back(fmt::format("Can't open syslog: {}", ex.what()));
+        }
+    }
+#endif
+
+    if (m_bEnableUdpLog) {
+        try {
+            auto udp_sink = std::make_shared<spdlog::sinks::udp_sink_mt>(
+              spdlog::sinks::udp_sink_config(m_udpLogHost, m_udpLogPort));
+            udp_sink->set_level(m_udpLogLevel);
+            udp_sink->set_pattern(m_udpLogPattern);
+            sinks.push_back(udp_sink);
+        }
+        catch (const std::exception& ex) {
+            errors.push_back(fmt::format("Can't log to UDP {}:{}: {}",
+                                         m_udpLogHost,
+                                         m_udpLogPort,
+                                         ex.what()));
+        }
+    }
+
+    auto logger = std::make_shared<spdlog::logger>("vscpd", sinks.begin(), sinks.end());
+    logger->set_level(spdlog::level::trace);
+    logger->flush_on(spdlog::level::warn);
+    spdlog::drop("vscpd");
+    spdlog::register_logger(logger);
+    spdlog::set_default_logger(logger);
+
+    for (const auto& err : errors) {
+        spdlog::error("{}", err);
+    }
+    if (m_bEnableFileLog && (sinks.size() > 1)) {
+        spdlog::info("Logging to {}", m_path_to_log_file);
+    }
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -938,7 +1033,7 @@ CControlObject::stopDeviceWorkerThreads(void)
         pDeviceItem = *iter;
         if (NULL != pDeviceItem) {
 
-            spdlog::debug("Controlobject: [Driver] - Stopping: %s ",
+            spdlog::debug("Controlobject: [Driver] - Stopping: {}",
                           pDeviceItem->getName().c_str());
 
             pDeviceItem->stopDriver();

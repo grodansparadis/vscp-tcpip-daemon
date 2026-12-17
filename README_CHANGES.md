@@ -7,6 +7,14 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- vscpd no longer crashes (segmentation fault) when it stops because it can not start, for example when the root folder is missing: the control object, which logs when it is deleted, was deleted after the loggers were shut down
+- The Debian and RPM packages create the system user and group vscp, the folders the daemon and its drivers need (/var/lib/vscp/vscpd, /var/lib/vscp/drivers/level1, /var/lib/vscp/drivers/level2, /var/log/vscp), give the vscp group read access to the keys and certificates in /etc/vscp, and install, enable and start the systemd service vscpd.service, which runs the daemon as vscp. Removing the package stops and disables the service
+- The systemd unit (service/systemd/vscpd.service.in, was in windows/service/systemd and never installed) reads /etc/vscp/vscpd.json (it pointed at the old vscpd.conf), runs vscpd in the foreground, and is Type=notify when the daemon is built with libsystemd
+- Logging follows the logging section of the configuration: the rotating log file (file-enable-log, default /var/log/vscp/vscpd.log, its folder is created), syslog and UDP logging were never set up, and the console log level and pattern were ignored. A log file that can not be opened is reported and the daemon goes on without it
+- The shipped /etc/vscp/vscpd.json turns syslog and UDP logging off (under systemd the console log already goes to the journal)
+- The startup message showed "Version: Version: ..."
+- Log lines with printf-style formats (%s, %d, %u) that spdlog printed as they were, for example "errno=%d", now show their values
+
 ## v26.12.140 - 2026-12-01
 
 - Build against vscp v26.12.1.3 (was dcc86c52): `vscp_getMeasurementZone()` gives the zone (data byte 1) of CLASS2.MEASUREMENT_STR/FLOAT, it gave the subzone

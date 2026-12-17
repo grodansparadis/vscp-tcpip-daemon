@@ -8,30 +8,36 @@ To install the VSCP tcp/ip daemon on Linux/Unix you need to install the binary p
 
 ### Installing from binary package (preferred install method)
 
-The binary package is supplied as a Debian package. This should work as an installation method on all distribution's that can handle Debian packages. There are currently two variants available. 
-
-   * **x86_64** should work on a Debian/Ubuntu or other Debian derived 64-bit system.
-   * **arm7hf** should work on any arm7 system like Raspberry Pi.
-
-You find the Debian package [here](https://github.com/grodansparadis/vscp/releases). Download the package for your architecture and install with
-
-When this is written the 15.0.0 release is the latest and the Debian package is named **vscpd_15.0.0-1_amd64.deb** Installing this package with
- 
+The daemon comes as Debian packages for Debian and Ubuntu PCs (amd64) and for Raspberry Pi OS (arm64 for the 64-bit system, armhf for the 32-bit one), for Debian bookworm and trixie. You find them on the [releases page](https://github.com/grodansparadis/vscp-tcpip-daemon/releases). Download the one for your system and install it with
 
 ```bash
-    sudo apt install ./vscpd_15.0.0-1_amd64.deb
+sudo apt install ./vscp-tcpip-daemon_<version>_<bookworm or trixie>_<amd64, arm64 or armhf>.deb
 ```
 
-after downloading the file.
+(with the name of the file you downloaded). The package
 
-When you have installed the package you can enable and start the VSCP tcp/ip daemon with
+* creates the system user and group **vscp**, which the daemon runs as,
+* creates the folders the daemon and its drivers use: `/var/lib/vscp/vscpd` (the daemon's home and databases), `/var/lib/vscp/drivers/level1` and `/var/lib/vscp/drivers/level2` (drivers) and `/var/log/vscp` (logs),
+* gives the vscp group read access to the keys and certificates in `/etc/vscp` (they are not readable by other users),
+* installs the systemd service `vscpd.service`, enables it so the daemon starts at boot, and starts it.
+
+Check that it runs with
 
 ```bash
-systemctl enable vscpd
-systemctl start vscpd
+systemctl status vscpd
+journalctl -u vscpd
 ```
 
-But the install script should normally do this for you automatically.
+The daemon also logs to `/var/log/vscp/vscpd.log` (set by `file-path` in the `logging` section of the configuration). The file is rotated at 5 MB and 7 files are kept.
+
+The configuration is in `/etc/vscp/vscpd.json`. After a change, restart the daemon with `sudo systemctl restart vscpd`. To run it by hand instead (for example to see what it does at startup), stop the service and start it in the foreground as the vscp user:
+
+```bash
+sudo systemctl stop vscpd
+sudo -u vscp /usr/sbin/vscpd -s -c /etc/vscp/vscpd.json
+```
+
+Removing the package stops and disables the service. The vscp user, the configuration and the data in `/var/lib/vscp` are kept.
 
 Thats it! You can start to work with VSCP.
 

@@ -1,0 +1,16 @@
+vscpd.service.in is the systemd unit of the VSCP daemon. CMake fills it in
+(the path to vscpd, and Type=notify when the daemon is built with libsystemd,
+so it tells systemd when it is ready) and installs it as
+/usr/lib/systemd/system/vscpd.service.
+
+The Debian and RPM packages create the vscp user and the folders the daemon
+needs, then enable and start the service (install/unix/package/postinst).
+After a manual "cmake --install", do the same by hand:
+
+  sudo systemctl daemon-reload
+  sudo systemctl enable --now vscpd
+
+Status and log:
+
+  systemctl status vscpd
+  journalctl -u vscpd

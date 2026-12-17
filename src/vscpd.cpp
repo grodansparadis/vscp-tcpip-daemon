@@ -370,13 +370,13 @@ runDaemon(int argc, char **argv)
         break;
 
       case 'd': {
-        console->info("Debug flags=%s\n", optarg);
+        console->info("Debug flags={}", optarg);
         break;
       }
 
       case 'r':
         rootFolder = optarg;
-        console->info("Will use rootfolder = %s", rootFolder.c_str());
+        console->info("Will use rootfolder = {}", rootFolder);
         break;
 
       case 'k':
@@ -414,7 +414,7 @@ runDaemon(int argc, char **argv)
       console->warn("Writing pid file failed (access rights?).");
     }
     else {
-      console->debug("Writing pid file [/var/run/vscpd.pid] sid=%u\n", static_cast<unsigned int>(sid));
+      console->debug("Writing pid file [/var/run/vscpd.pid] sid={}", static_cast<unsigned int>(sid));
     }
   }
 #endif // WIN32
@@ -423,7 +423,7 @@ runDaemon(int argc, char **argv)
   if (chdir((const char *) rootFolder.c_str())) {
     console->warn("Failed to change dir to rootdir.");
     if (-1 == chdir("/var/lib/vscp/vscpd")) {
-      console->warn("Unable to chdir to home folder [/var/lib/vscp/vscpd] errno=%d", errno);
+      console->warn("Unable to chdir to home folder [/var/lib/vscp/vscpd] errno={} ({})", errno, strerror(errno));
     }
 
     unlink("/var/run/vscpd.pid");
@@ -458,14 +458,16 @@ runDaemon(int argc, char **argv)
   }
 
   if (!gpobj->init(strcfgfile, rootFolder)) {
-    console->critical("Can't initialize daemon. Exiting.\n");
+    console->critical("Can't initialize daemon. Exiting.");
 #ifndef WIN32
     unlink("/var/run/vscpd.pid");
 #endif
-    spdlog::drop_all();
-    spdlog::shutdown();
+    // The control object logs in its destructor, so delete it before the
+    // loggers are shut down (the other order crashes)
     delete gpobj;
     gpobj = nullptr;
+    spdlog::drop_all();
+    spdlog::shutdown();
     return EXIT_FAILURE;
   }
 
@@ -484,55 +486,8 @@ runDaemon(int argc, char **argv)
   }
 #endif
 
-  // Console log
-  // auto console_sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
-  // if (gpobj->m_bEnableConsoleLog) {
-  //   console_sink->set_level(gpobj->m_consoleLogLevel);
-  //   console_sink->set_pattern(gpobj->m_consoleLogPattern);
-  // }
-  // else {
-  //   console_sink->set_level(spdlog::level::off);
-  // }
-
-  // try {
-  //   std::string logDir = gpobj->m_path_to_log_file;
-  //   size_t slashPos    = logDir.find_last_of('/');
-  //   if (std::string::npos != slashPos) {
-  //     logDir = logDir.substr(0, slashPos);
-  //     if (logDir.length() && !vscp_fileExists(logDir.c_str())) {
-  //       if (!createDirectoryRecursive(logDir)) {
-  //         console->error("Failed to create log directory {}. [{}]", logDir, strerror(errno));
-  //       }
-  //     }
-  //   }
-
-  //   auto rotating_file_sink = std::make_shared<spdlog::sinks::rotating_file_sink_mt>(gpobj->m_path_to_log_file.c_str(),
-  //                                                                                    gpobj->m_max_log_size,
-  //                                                                                    gpobj->m_max_log_files);
-  //   if (gpobj->m_bEnableFileLog) {
-  //     rotating_file_sink->set_level(gpobj->m_fileLogLevel);
-  //     rotating_file_sink->set_pattern(gpobj->m_fileLogPattern);
-  //   }
-  //   else {
-  //     rotating_file_sink->set_level(spdlog::level::off);
-  //   }
-
-  //   std::vector<spdlog::sink_ptr> sinks{ console_sink, rotating_file_sink };
-  //   auto logger = std::make_shared<spdlog::async_logger>("logger",
-  //                                                        sinks.begin(),
-  //                                                        sinks.end(),
-  //                                                        spdlog::thread_pool(),
-  //                                                        spdlog::async_overflow_policy::block);
-  //   logger->set_level(spdlog::level::trace);
-  //   spdlog::register_logger(logger);
-  //   spdlog::set_default_logger(logger);
-  // }
-  // catch (...) {
-  //   console->critical("vscpd: Unable to start the application due to spdlog setup failure. Exiting.");
-  //   spdlog::drop_all();
-  //   spdlog::shutdown();
-  //   exit(EXIT_FAILURE);
-  // }
+  // init() has set up logging as configured
+  console = spdlog::default_logger();
 
   console->debug("vscpd: run.");
 

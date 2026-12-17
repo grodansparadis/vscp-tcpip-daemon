@@ -1,0 +1,51 @@
+#!/bin/sh
+# After install (Debian: "configure"; RPM: 1 = install, 2 = upgrade).
+# Creates the vscp user, the folders the daemon needs, gives the vscp user
+# access to its keys and certificates, and starts the daemon with systemd.
+set -e
+
+case "$1" in
+  configure|1|2) ;;
+  *) exit 0 ;;
+esac
+
+if ! getent group vscp >/dev/null; then
+  groupadd --system vscp
+fi
+if ! getent passwd vscp >/dev/null; then
+  useradd --system --gid vscp --home-dir /var/lib/vscp --no-create-home \
+          --shell /usr/sbin/nologin --comment "VSCP daemon" vscp
+fi
+
+# The folders the daemon and its drivers use
+for d in /var/lib/vscp /var/lib/vscp/drivers /var/lib/vscp/drivers/level1 \
+         /var/lib/vscp/drivers/level2 /var/lib/vscp/vscpd /var/log/vscp /etc/vscp; do
+  mkdir -p "$d"
+done
+chown -R vscp:vscp /var/lib/vscp/vscpd /var/log/vscp
+chmod 0755 /var/lib/vscp /var/lib/vscp/drivers /var/lib/vscp/drivers/level1 /var/lib/vscp/drivers/level2
+chmod 0750 /var/lib/vscp/vscpd /var/log/vscp
+
+# Keys and certificates: readable by the daemon (group vscp), not by others
+for f in /etc/vscp/vscp.key /etc/vscp/hmac.key; do
+  if [ -f "$f" ]; then
+    chown root:vscp "$f"
+    chmod 0640 "$f"
+  fi
+done
+if [ -d /etc/vscp/certs ]; then
+  chown -R root:vscp /etc/vscp/certs
+  chmod 0750 /etc/vscp/certs
+  find /etc/vscp/certs -type f -exec chmod 0640 {} +
+fi
+
+# Start the daemon now and at every boot
+if [ -d /run/systemd/system ] && command -v systemctl >/dev/null; then
+  systemctl daemon-reload || true
+  systemctl enable vscpd.service || true
+  if ! systemctl restart vscpd.service; then
+    echo "vscpd did not start: see 'systemctl status vscpd' and 'journalctl -u vscpd'" >&2
+  fi
+fi
+
+exit 0

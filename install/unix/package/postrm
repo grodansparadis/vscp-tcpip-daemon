@@ -1,0 +1,15 @@
+#!/bin/sh
+# After removal (Debian: "remove"/"purge"; RPM: 0 = uninstall).
+# The vscp user, the configuration and the data in /var/lib/vscp are kept.
+set -e
+
+case "$1" in
+  remove|purge|0) ;;
+  *) exit 0 ;;
+esac
+
+if [ -d /run/systemd/system ] && command -v systemctl >/dev/null; then
+  systemctl daemon-reload || true
+fi
+
+exit 0

@@ -145,6 +145,14 @@ class CControlObject {
     bool init(std::string& strcfgfile, std::string& rootFolder);
 
     /*!
+        Make the default logger log as the configuration says: console,
+        rotating file, syslog and UDP. init() calls it when the
+        configuration has been read.
+        A sink that can't be opened is skipped with an error message.
+     */
+    void setupLogging(void);
+
+    /*!
         Clean up used resources
      */
     bool cleanup(void);
