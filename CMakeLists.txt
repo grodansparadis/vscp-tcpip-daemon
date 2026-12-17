@@ -357,6 +357,11 @@ install(TARGETS vscpd
     RUNTIME DESTINATION ${CMAKE_INSTALL_SBINDIR}
 )
 
+# Makes the password hashes for the remoteuser accounts in vscpd.json
+install(TARGETS mk_password_hash
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/${PROJECT_NAME}"
 )
@@ -500,8 +505,17 @@ set(CPACK_DEB_COMPONENT_INSTALL       OFF)
 set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
     "${CMAKE_CURRENT_SOURCE_DIR}/install/unix/package/postinst"
     "${CMAKE_CURRENT_SOURCE_DIR}/install/unix/package/prerm"
-    "${CMAKE_CURRENT_SOURCE_DIR}/install/unix/package/postrm")
+    "${CMAKE_CURRENT_SOURCE_DIR}/install/unix/package/postrm"
+    "${CMAKE_CURRENT_SOURCE_DIR}/install/unix/package/conffiles")
 set(CPACK_DEBIAN_PACKAGE_CONTROL_STRICT_PERMISSION ON)
+# Edited configuration and keys survive an upgrade (conffiles above, RPM
+# %config(noreplace) below)
+set(CPACK_RPM_USER_FILELIST
+    "%config(noreplace) /etc/vscp/vscpd.json"
+    "%config(noreplace) /etc/vscp/mimetypes.xml"
+    "%config(noreplace) /etc/vscp/vscp.key"
+    "%config(noreplace) /etc/vscp/hmac.key"
+    "%config(noreplace) /etc/init.d/vscpd")
 
 # ---- RPM (Linux) ----
 set(CPACK_RPM_PACKAGE_GROUP           "Applications/System")

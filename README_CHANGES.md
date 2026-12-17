@@ -7,6 +7,10 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- The shipped /etc/vscp/vscpd.json had no remoteuser accounts, so no client could log in. It now has the user vscp with the password secret (admin rights, local connections only); change the password after installing
+- The packages install mk_password_hash (in /usr/bin), the tool that makes the password hashes for vscpd.json
+- The installed daemon did not listen for TCP/IP connections: the shipped /etc/vscp/vscpd.json had an empty tcpip section and vscpd had no default listener. The shipped configuration now listens on tcp://127.0.0.1:9598, and vscpd uses that address (with a warning) when the configuration gives no interface-address
+- The Debian package marks /etc/vscp/vscpd.json, mimetypes.xml, vscp.key, hmac.key and /etc/init.d/vscpd as configuration files (RPM: %config(noreplace)), so an upgrade no longer overwrites them
 - vscpd no longer crashes (segmentation fault) when it stops because it can not start, for example when the root folder is missing: the control object, which logs when it is deleted, was deleted after the loggers were shut down
 - The Debian and RPM packages create the system user and group vscp, the folders the daemon and its drivers need (/var/lib/vscp/vscpd, /var/lib/vscp/drivers/level1, /var/lib/vscp/drivers/level2, /var/log/vscp), give the vscp group read access to the keys and certificates in /etc/vscp, and install, enable and start the systemd service vscpd.service, which runs the daemon as vscp. Removing the package stops and disables the service
 - The systemd unit (service/systemd/vscpd.service.in, was in windows/service/systemd and never installed) reads /etc/vscp/vscpd.json (it pointed at the old vscpd.conf), runs vscpd in the foreground, and is Type=notify when the daemon is built with libsystemd

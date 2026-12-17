@@ -1,0 +1,5 @@
+/etc/vscp/vscpd.json
+/etc/vscp/mimetypes.xml
+/etc/vscp/vscp.key
+/etc/vscp/hmac.key
+/etc/init.d/vscpd

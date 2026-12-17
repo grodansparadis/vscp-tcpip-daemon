@@ -219,8 +219,8 @@ CTcpipSrv::CTcpipSrv(CControlObject* obj)
     m_pCtrlObj = obj;  // Set the control object pointer
     m_bRun     = true; // Not quitting yet
 
-    // Default TCP/IP interface settings
-    // m_interfaceAddressList.push_back("tcp://localhost:9598");
+    // Default TCP/IP interface: VSCPD_DEFAULT_TCPIP_INTERFACE, used when the
+    // configuration gives no interface-address
 
     // No TLS by default
     memset(&m_tcpip_tls_opts, 0, sizeof(m_tcpip_tls_opts));
@@ -4027,6 +4027,16 @@ tcpipWorkerThread(void* pdata)
 
     // Start to listen for connections
     ptcpipsrv->clearListenerContexts();
+
+    // No interface-address in the configuration: listen locally on the
+    // standard port instead of not listening at all
+    if (0 == ptcpipsrv->getInterfaceAddressCount()) {
+        ptcpipsrv->setInterfaceAddress(
+          std::vector<std::string>{ VSCPD_DEFAULT_TCPIP_INTERFACE });
+        spdlog::warn("TCP/IP server: no 'interface-address' in the "
+                     "configuration, listening on {}",
+                     VSCPD_DEFAULT_TCPIP_INTERFACE);
+    }
 
     for (size_t i = 0; i < ptcpipsrv->getInterfaceAddressCount(); ++i) {
         const std::string address = ptcpipsrv->getInterfaceAddress(i);

@@ -30,6 +30,18 @@ journalctl -u vscpd
 
 The daemon also logs to `/var/log/vscp/vscpd.log` (set by `file-path` in the `logging` section of the configuration). The file is rotated at 5 MB and 7 files are kept.
 
+The daemon listens for VSCP link protocol connections on port 9598 of the local machine only (`telnet localhost 9598`). To accept connections from other machines, change `interface-address` in the `tcpip` section, for example to `tcp://0.0.0.0:9598`, and preferably use TLS (`tls://`, see [Security and TLS](./security_tls.md)). An upgrade of the package keeps your edited configuration and keys.
+
+A new installation has one user, `vscp` with the password `secret`. It has full rights and may only connect from the local machine:
+
+```
+telnet localhost 9598
+user vscp
+pass secret
+```
+
+Change the password: make a hash of the new one with `mk_password_hash 'new-password'`, put the output (it starts with `$argon2id$`) in the `password` field of the user in the `remoteuser` section of `/etc/vscp/vscpd.json`, and restart the daemon. See [Security and TLS](./security_tls.md) for more users and their rights.
+
 The configuration is in `/etc/vscp/vscpd.json`. After a change, restart the daemon with `sudo systemctl restart vscpd`. To run it by hand instead (for example to see what it does at startup), stop the service and start it in the foreground as the vscp user:
 
 ```bash

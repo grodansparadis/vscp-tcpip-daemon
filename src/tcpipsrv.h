@@ -138,6 +138,9 @@ typedef struct {
 
 // ----------------------------------------------------------------------------
 
+// Listener used when the configuration has no tcpip interface-address
+#define VSCPD_DEFAULT_TCPIP_INTERFACE "tcp://127.0.0.1:9598"
+
 /*!
     @brief This class implements the server code for handling individual TCP/IP
    client connections.
