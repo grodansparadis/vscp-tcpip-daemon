@@ -6,6 +6,33 @@ Packages for every platform are on the [releases page](https://github.com/grodan
 
 ## Setting up the system on Linux
 
+### Installing with apt (recommended)
+
+Released packages (`vscp-tcpip-daemon`) are served by the signed VSCP apt repository
+[apt.vscp.org](https://apt.vscp.org), for Debian and Raspberry Pi OS (bookworm and trixie) and Ubuntu (jammy and noble).
+Add the repository once:
+
+```bash
+curl -fsSL https://apt.vscp.org/vscp-archive-keyring.gpg \
+  | sudo tee /usr/share/keyrings/vscp-archive-keyring.gpg >/dev/null
+. /etc/os-release
+echo "deb [signed-by=/usr/share/keyrings/vscp-archive-keyring.gpg] https://apt.vscp.org/ $VERSION_CODENAME main" \
+  | sudo tee /etc/apt/sources.list.d/vscp.list
+sudo apt update
+```
+
+then install with
+
+```bash
+sudo apt install vscp-tcpip-daemon
+```
+
+and `sudo apt upgrade` brings new releases. Not every release is built for
+every distribution and architecture: if apt does not find the package or the
+newest version, take it from the
+[releases page](https://github.com/grodansparadis/vscp-tcpip-daemon/releases). See the
+[VSCP apt repository](https://github.com/grodansparadis/vscp/wiki/VSCP-apt-repository) wiki page for more.
+
 ### Installing from binary package (preferred install method)
 
 The daemon comes as Debian packages for Debian and Ubuntu PCs (amd64) and for Raspberry Pi OS (arm64 for the 64-bit system, armhf for the 32-bit one), for Debian bookworm and trixie. You find them on the [releases page](https://github.com/grodansparadis/vscp-tcpip-daemon/releases). Download the one for your system and install it with

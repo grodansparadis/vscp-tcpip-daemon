@@ -7,6 +7,7 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Docs: install with apt from the VSCP apt repository, https://apt.vscp.org
 - README: install with apt from the VSCP apt repository, https://apt.vscp.org
 
 ## v26.12.171 - 2026-12-17
