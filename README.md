@@ -15,6 +15,8 @@
 
 Full documentation is [here](https://grodansparadis.github.io/vscp-tcpip-daemon/#/)
 
+Install on Debian, Raspberry Pi OS and Ubuntu with `apt` from the VSCP apt repository [https://apt.vscp.org](https://apt.vscp.org), see [Install with apt](#install-with-apt).
+
 
 A central VSCP daemon/server that exports a VSCP tcp/ip link interface that can be secured with TLS and handles level I and level II drivers for extensability.
 
@@ -146,8 +148,30 @@ the matching Raspberry Pi OS releases:
 | Raspberry Pi OS 64-bit  | `arm64`      | Pi 3, 4, 5, 400, 500, Zero 2 W    |
 | Raspberry Pi OS 32-bit  | `armhf`      | Pi 2, 3, 4, 5, Zero 2 W (ARMv7+)  |
 
-The packages are available as workflow artifacts and are attached to the GitHub
-release for `v*` tags. Install with:
+#### Install with apt
+
+Released packages are served by the signed VSCP apt repository
+[https://apt.vscp.org](https://apt.vscp.org) (Debian/Raspberry Pi OS bookworm and
+trixie on amd64, arm64 and armhf; Ubuntu jammy and noble on amd64), so
+`apt upgrade` brings new releases:
+
+```bash
+curl -fsSL https://apt.vscp.org/vscp-archive-keyring.gpg \
+  | sudo tee /usr/share/keyrings/vscp-archive-keyring.gpg >/dev/null
+. /etc/os-release
+echo "deb [signed-by=/usr/share/keyrings/vscp-archive-keyring.gpg] https://apt.vscp.org/ $VERSION_CODENAME main" \
+  | sudo tee /etc/apt/sources.list.d/vscp.list
+sudo apt update
+sudo apt install vscp-tcpip-daemon
+```
+
+See the [VSCP apt repository](https://github.com/grodansparadis/vscp/wiki/VSCP-apt-repository)
+wiki page for more.
+
+#### Install a downloaded package
+
+The packages are also available as workflow artifacts and are attached to the GitHub
+release for `v*` tags. Install one with:
 
 ```bash
 sudo apt install ./vscp-tcpip-daemon_<version>_<codename>_<arch>.deb

@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- README: install with apt from the VSCP apt repository, https://apt.vscp.org
+
 ## v26.12.171 - 2026-12-17
 
 - Build against vscp dedd2a08b (was 1071f20f5): MQTT client clean-session and last-will flags initialised (for drivers built with the same sources), newer class and type definitions, vscp TCP client and MDF fixes
