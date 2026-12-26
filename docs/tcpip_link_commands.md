@@ -62,7 +62,7 @@ Log in before using operational commands. The rights below refer to the account'
 | [`HELP`](#command-help) | None | Read built-in help. | No login required. |
 | [`VERS`](#command-vers-version) | [`VERSION`](#command-vers-version) | Read the daemon version. | No login required. |
 | [`WCYD`](#command-wcyd-whatcanyoudo) | [`WHATCANYOUDO`](#command-wcyd-whatcanyoudo) | Read the capability bitmap. | No login required. |
-| [`SEND`](#command-send) | None | Submit a VSCP event. | `send-events` and allowed class/type. |
+| [`SEND`](#command-send) | None | Submit a VSCP event. | `send-events` and allowed class/type; also `l1ctrl-events` for CLASS1.PROTOCOL, `l2ctrl-events` for CLASS2.PROTOCOL and `hlo-events` for CLASS2.HLO. |
 | [`MEASUREMENT`](#command-measurement) | [`M`](#command-measurement) | Construct and submit a measurement. | `send-events` and allowed class/type. |
 | [`RETR`](#command-retr-retrieve) | [`RETRIEVE`](#command-retr-retrieve) | Retrieve queued events. | `receive-events`. |
 | [`RCVLOOP`](#command-rcvloop-receiveloop) | [`RECEIVELOOP`](#command-rcvloop-receiveloop) | Enable continuous event delivery. | `receive-events`. |
@@ -81,6 +81,8 @@ Log in before using operational commands. The rights below refer to the account'
 | [`SHUTDOWN`](#command-shutdown) | None | Stop the daemon process. | `shutdown`. |
 | [`RESTART`](#command-restart) | None | Request a process restart. | `restart`. |
 | [`BINARY`](#command-binary) | None | Switch this connection to VSCP-GBP frames. | No login required to switch; binary operations enforce their own rights. |
+
+The event rights are bits: `send-events` 0x00010000, `l1ctrl-events` 0x00020000, `l2ctrl-events` 0x00040000, `hlo-events` 0x00080000 and `receive-events` 0x00100000. `user` has `l1ctrl-events` and `l2ctrl-events`; `driver` also has `hlo-events`. (Before this release `hlo-events` was the same bit as `l2ctrl-events`, 0x00040000.)
 
 Named rights can be joined with `/`. For example, `user/0x04000000` adds filter-changing rights to a standard user, and `user/0x08000000` adds GUID-changing rights. The parser accepts these numeric bits; `setfilter` and `setguid` are not privilege names.
 

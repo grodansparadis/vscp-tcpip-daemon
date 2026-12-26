@@ -73,7 +73,7 @@
 #define VSCP_USER_RIGHT_ALLOW_SEND_L2CTRL_EVENT                                \
     0x00040000 // Allowed to send Level 2 protocol events
 #define VSCP_USER_RIGHT_ALLOW_SEND_HLO_EVENT                                   \
-    0x00040000 // Allowed to send HLO event(s)
+    0x00080000 // Allowed to send HLO event(s) (was the same bit as L2CTRL)
 
 // Rights nibble 1
 

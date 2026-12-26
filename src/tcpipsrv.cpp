@@ -1887,9 +1887,8 @@ CTcpipSrv::handleClientSend(struct mg_connection* conn)
     }
 
     // Check if we are allowed to send CLASS1.PROTOCOL events
-    if ((VSCP_CLASS1_PROTOCOL == event.vscp_class) && !(pUserItem != nullptr) &&
-        (pUserItem != nullptr) &&
-        pUserItem->isUserAllowed(VSCP_USER_RIGHT_ALLOW_SEND_L1CTRL_EVENT)) {
+    if ((VSCP_CLASS1_PROTOCOL == event.vscp_class) && (pUserItem != nullptr) &&
+        !pUserItem->isUserAllowed(VSCP_USER_RIGHT_ALLOW_SEND_L1CTRL_EVENT)) {
 
         std::string strErr = vscp_str_format(
           ("[TCP/IP srv] User [%s] not allowed to send event class=%d "
@@ -1912,10 +1911,9 @@ CTcpipSrv::handleClientSend(struct mg_connection* conn)
         return;
     }
 
-    // Check if we are allowed top send CLASS1.PROTOCOL events
-    if ((VSCP_CLASS1_PROTOCOL == event.vscp_class) && !(pUserItem != nullptr) &&
-        (pUserItem != nullptr) &&
-        pUserItem->isUserAllowed(VSCP_CLASS2_LEVEL1_PROTOCOL)) {
+    // Check if we are allowed to send CLASS2.HLO events
+    if ((VSCP_CLASS2_HLO == event.vscp_class) && (pUserItem != nullptr) &&
+        !pUserItem->isUserAllowed(VSCP_USER_RIGHT_ALLOW_SEND_HLO_EVENT)) {
 
         std::string strErr = vscp_str_format(
           ("[TCP/IP srv] User [%s] not allowed to send event class=%d "
@@ -1938,10 +1936,9 @@ CTcpipSrv::handleClientSend(struct mg_connection* conn)
         return;
     }
 
-    // Check if we are allowed top send CLASS2.PROTOCOL events
-    if ((VSCP_CLASS2_PROTOCOL == event.vscp_class) && !(pUserItem != nullptr) &&
-        (pUserItem != nullptr) &&
-        pUserItem->isUserAllowed(VSCP_USER_RIGHT_ALLOW_SEND_L2CTRL_EVENT)) {
+    // Check if we are allowed to send CLASS2.PROTOCOL events
+    if ((VSCP_CLASS2_PROTOCOL == event.vscp_class) && (pUserItem != nullptr) &&
+        !pUserItem->isUserAllowed(VSCP_USER_RIGHT_ALLOW_SEND_L2CTRL_EVENT)) {
 
         std::string strErr = vscp_str_format(
           ("[TCP/IP srv] User [%s] not allowed to send event class=%d "

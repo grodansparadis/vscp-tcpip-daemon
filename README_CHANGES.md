@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Fix: the rights `l2ctrl-events` and `hlo-events` are separate bits: `hlo-events` is 0x00080000 (it was 0x00040000, the same as `l2ctrl-events`). `user` has `l2ctrl-events`, `driver` has both. The internal broker of vscp-mqtt-daemon uses the same bits
+- Fix: the text `SEND` command never checked the protocol rights: the conditions could never be true, and the CLASS2.HLO check tested the class number of CLASS2.LEVEL1.PROTOCOL as a right. Now CLASS1.PROTOCOL needs `l1ctrl-events`, CLASS2.PROTOCOL `l2ctrl-events` and CLASS2.HLO `hlo-events`, as in the binary protocol
 - Docs: install with apt from the VSCP apt repository, https://apt.vscp.org
 - README: install with apt from the VSCP apt repository, https://apt.vscp.org
 
