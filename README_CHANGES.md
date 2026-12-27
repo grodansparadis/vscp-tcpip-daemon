@@ -7,6 +7,7 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- vscp library b77097bc: VSCP event dates read from JSON and XML were one month late, and the legacy JSON key `vscpObId` is read
 ## v26.12.182 - 2026-12-26
 
 - Fix: the rights `l2ctrl-events` and `hlo-events` are separate bits: `hlo-events` is 0x00080000 (it was 0x00040000, the same as `l2ctrl-events`). `user` has `l2ctrl-events`, `driver` has both. The internal broker of vscp-mqtt-daemon uses the same bits
