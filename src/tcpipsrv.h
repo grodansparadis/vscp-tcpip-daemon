@@ -40,7 +40,13 @@
 #include "controlobject.h"
 #include "securemem.h"
 #include "userlist.h"
+#include <condition_variable>
+#include <deque>
+#include <map>
 #include <memory>
+#include <mutex>
+#include <set>
+#include <thread>
 #include <vector>
 
 #define VSCP_TCPIP_SRV_RUN  0
@@ -365,6 +371,27 @@ class CTcpipSrv {
     bool handleClientPassword(struct mg_connection* conn);
 
     /*!
+        The rest of a login when the password was checked: the host check,
+        the reply and the user's filter. False: the login failed (the
+        connection should be closed).
+    */
+    bool finishClientPassword(struct mg_connection* conn, bool passwordOk);
+
+    /*!
+        Passwords are checked (Argon2id, about 0.2 s and 64 MB each) by a few
+        login threads, not by the server thread, so that a login does not make
+        all other clients wait. Started and stopped by the server thread.
+    */
+    void startLoginThreads(void);
+    void stopLoginThreads(void);
+
+    /// The login of conn was checked: finish it (server thread)
+    void checkLoginResult(struct mg_connection* conn);
+
+    /// The connection is gone: forget its login
+    void forgetLogin(unsigned long connId);
+
+    /*!
         Handle challenge for the client.
 
         @param conn Pointer to the client connection.
@@ -647,6 +674,23 @@ class CTcpipSrv {
     struct mg_mgr m_mgr;
 
   private:
+    // Passwords to check on the login threads
+    struct LoginJob {
+        unsigned long connId;
+        std::string hash;
+        std::string password;
+    };
+    void loginThread(void);
+    static const size_t LOGIN_THREADS      = 2;  // Each check uses 64 MB
+    static const size_t MAX_WAITING_LOGINS = 64; // More fail as "busy"
+    std::mutex m_loginMutex;
+    std::condition_variable m_loginCv;
+    std::deque<LoginJob> m_loginJobs;
+    std::set<unsigned long> m_loginWaiting;       // Connections whose password is checked
+    std::map<unsigned long, bool> m_loginResults; // Checked, not yet finished
+    std::vector<std::thread> m_loginThreads;
+    bool m_loginStop = false;
+
     // --- Member variables ---
 
     /*!

@@ -1408,7 +1408,8 @@ CTcpipSrv::handleIncomingData(struct mg_connection* conn)
         return;
     }
     auto& input = conn->recv;
-    while (input.len && !conn->is_closing && !conn->is_draining) {
+    while (input.len && !conn->is_closing && !conn->is_draining &&
+           !client->isLoginPending()) {
         if (client->isBinaryMode()) {
             if (input.buf[0] != vscp_binary::syncByte) {
                 auto* sync = static_cast<uint8_t*>(
@@ -2885,7 +2886,63 @@ CTcpipSrv::handleClientPassword(struct mg_connection* conn)
         return false;
     }
 
-    if (!pUserItem->validatePassword(strPassword)) {
+    // No login threads (in-process tests): check it here
+    bool queued = false;
+    bool busy   = false;
+    {
+        std::lock_guard<std::mutex> lock(m_loginMutex);
+        if (!m_loginThreads.empty() && !m_loginStop) {
+            if (m_loginWaiting.size() >= MAX_WAITING_LOGINS) {
+                busy = true;
+            }
+            else {
+                // Built in place: a moved string can leave the password behind
+                m_loginJobs.emplace_back();
+                LoginJob& job = m_loginJobs.back();
+                job.connId    = conn->id;
+                job.hash      = pUserItem->getPassword();
+                job.password  = strPassword;
+                m_loginWaiting.insert(conn->id);
+                queued = true;
+            }
+        }
+    }
+    if (busy) {
+        spdlog::error("[TCP/IP srv] User [{}]: too many logins at the same time.",
+                      pUserItem->getUserName());
+        pClientItem->recordLoginFailure(pUserItem->getUserName(), "busy");
+        write(conn, MSG_PASSWORD_ERROR, strlen(MSG_PASSWORD_ERROR));
+        pClientItem->setUserItem(nullptr);
+        return false;
+    }
+    if (!queued) {
+        return finishClientPassword(conn, pUserItem->validatePassword(strPassword));
+    }
+
+    // A login thread checks it; the reply comes from checkLoginResult()
+    pClientItem->setLoginPending(true);
+    m_loginCv.notify_one();
+    return true;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// finishClientPassword
+//
+
+bool
+CTcpipSrv::finishClientPassword(struct mg_connection* conn, bool passwordOk)
+{
+    if (nullptr == conn || nullptr == conn->fn_data) {
+        return false;
+    }
+    CClientItem* pClientItem = static_cast<CClientItem*>(conn->fn_data);
+    auto pUserItem           = pClientItem->getUserItem();
+    if (nullptr == pUserItem) {
+        write(conn, MSG_NEED_USERNAME, strlen(MSG_NEED_USERNAME));
+        return false;
+    }
+
+    if (!passwordOk) {
 
         std::string strErr =
           vscp_str_format(("[TCP/IP srv] User [%s] not allowed to connect.\n"),
@@ -2946,6 +3003,115 @@ CTcpipSrv::handleClientPassword(struct mg_connection* conn)
     write(conn, MSG_OK, strlen(MSG_OK));
 
     return true;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// Login threads
+//
+
+void
+CTcpipSrv::startLoginThreads(void)
+{
+    std::lock_guard<std::mutex> lock(m_loginMutex);
+    m_loginStop = false;
+    for (size_t i = 0; i < LOGIN_THREADS; i++) {
+        m_loginThreads.emplace_back(&CTcpipSrv::loginThread, this);
+    }
+}
+
+void
+CTcpipSrv::stopLoginThreads(void)
+{
+    {
+        std::lock_guard<std::mutex> lock(m_loginMutex);
+        m_loginStop = true;
+    }
+    m_loginCv.notify_all();
+    for (auto& t : m_loginThreads) {
+        t.join();
+    }
+    std::lock_guard<std::mutex> lock(m_loginMutex);
+    m_loginThreads.clear();
+    for (auto& job : m_loginJobs) {
+        secure_wipe(job.password);
+    }
+    m_loginJobs.clear();
+    m_loginWaiting.clear();
+    m_loginResults.clear();
+}
+
+void
+CTcpipSrv::loginThread(void)
+{
+    for (;;) {
+        LoginJob job;
+        {
+            std::unique_lock<std::mutex> lock(m_loginMutex);
+            m_loginCv.wait(lock, [this]() { return m_loginStop || !m_loginJobs.empty(); });
+            if (m_loginStop) {
+                return;
+            }
+            job = m_loginJobs.front();
+            secure_wipe(m_loginJobs.front().password);
+            m_loginJobs.pop_front();
+            if (!m_loginWaiting.count(job.connId)) {
+                secure_wipe(job.password); // The client is gone
+                continue;
+            }
+        }
+        bool ok = crypto_pwhash_str_verify(job.hash.c_str(),
+                                           job.password.c_str(),
+                                           job.password.size()) == 0;
+        secure_wipe(job.password);
+        bool wake = false;
+        {
+            std::lock_guard<std::mutex> lock(m_loginMutex);
+            if (m_loginWaiting.count(job.connId)) {
+                m_loginResults[job.connId] = ok;
+                wake                       = true;
+            }
+        }
+        // Only a nudge: a lost wakeup is caught by the next poll
+        if (wake) {
+            mg_wakeup(&m_mgr, job.connId, "L", 1);
+        }
+    }
+}
+
+void
+CTcpipSrv::checkLoginResult(struct mg_connection* conn)
+{
+    auto* pClientItem = static_cast<CClientItem*>(conn->fn_data);
+    if (nullptr == pClientItem || !pClientItem->isLoginPending()) {
+        return;
+    }
+    bool ok;
+    {
+        std::lock_guard<std::mutex> lock(m_loginMutex);
+        auto it = m_loginResults.find(conn->id);
+        if (it == m_loginResults.end()) {
+            return; // Still being checked
+        }
+        ok = it->second;
+        m_loginResults.erase(it);
+        m_loginWaiting.erase(conn->id);
+    }
+    pClientItem->setLoginPending(false);
+    if (!finishClientPassword(conn, ok)) {
+        spdlog::error("[TCP/IP srv] Command: Password. Not authorized.");
+        conn->is_draining = 1;
+        return;
+    }
+    // Commands that came after the password
+    handleIncomingData(conn);
+}
+
+void
+CTcpipSrv::forgetLogin(unsigned long connId)
+{
+    std::lock_guard<std::mutex> lock(m_loginMutex);
+    m_loginWaiting.erase(connId);
+    m_loginResults.erase(connId);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -3952,6 +4118,10 @@ tcpip_event_handler(struct mg_connection* conn, int ev, void* ev_data)
         }
 
         auto* pClientItem = static_cast<CClientItem*>(conn->fn_data);
+        if (!conn->is_listening && !conn->is_closing && nullptr != pClientItem &&
+            pClientItem->isLoginPending()) {
+            server->checkLoginResult(conn);
+        }
         if (ev == MG_EV_POLL && !conn->is_listening && nullptr != pClientItem) {
             server->checkBinaryReceiveTimeout(conn, mg_millis());
         }
@@ -3972,6 +4142,8 @@ tcpip_event_handler(struct mg_connection* conn, int ev, void* ev_data)
 
         // Get client item
         CClientItem* pClientItem = static_cast<CClientItem*>(conn->fn_data);
+
+        server->forgetLogin(conn->id);
 
         // Statistics, before the client item is gone
         if (nullptr != pClientItem) {
@@ -4091,10 +4263,14 @@ tcpipWorkerThread(void* pdata)
 
     processMainReceiveQueue(ptcpipsrv);
 
+    ptcpipsrv->startLoginThreads();
+
     // Event loop
     while (ptcpipsrv->isWorking()) {
         mg_mgr_poll(&ptcpipsrv->m_mgr, 1000); // Poll the event manager
     }
+
+    ptcpipsrv->stopLoginThreads();
 
     // Clearing the notifier waits for in-flight notifications before freeing.
     pobj->getClientList().setMainReceiveQueueNotifier({});

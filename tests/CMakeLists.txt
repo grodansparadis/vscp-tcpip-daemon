@@ -85,6 +85,14 @@ if(NOT WIN32)
                         --vscpd $<TARGET_FILE:vscpd>
             )
             set_tests_properties(rcvloop_slow_client PROPERTIES TIMEOUT 300)
+
+            # Logins are checked on login threads
+            add_test(NAME login_threads
+                COMMAND ${Python3_EXECUTABLE} -I
+                        ${CMAKE_CURRENT_SOURCE_DIR}/login/test_login.py
+                        --vscpd $<TARGET_FILE:vscpd>
+            )
+            set_tests_properties(login_threads PROPERTIES TIMEOUT 300)
         endif()
     endif()
 endif()

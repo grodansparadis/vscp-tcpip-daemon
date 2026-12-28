@@ -286,6 +286,9 @@ class CClientItem {
     void setBinaryCommand(uint16_t command) { m_binaryCommand = command; }
     uint64_t getBinaryLoginDeadline(void) const { return m_binaryLoginDeadline; }
     void setBinaryLoginDeadline(uint64_t deadline) { m_binaryLoginDeadline = deadline; }
+    /// The password is being checked on a login thread: hold further commands
+    bool isLoginPending(void) const { return m_loginPending; }
+    void setLoginPending(bool pending) { m_loginPending = pending; }
     uint64_t getBinaryPartialSince(void) const { return m_binaryPartialSince; }
     void setBinaryPartialSince(uint64_t since) { m_binaryPartialSince = since; }
     bool isBinaryResyncing(void) const { return m_binaryResyncing; }
@@ -532,6 +535,7 @@ class CClientItem {
     uint8_t m_binaryEncryption = 0;
     uint16_t m_binaryCommand = 0;
     uint64_t m_binaryLoginDeadline = 0;
+    bool m_loginPending            = false;
 
     /// Time (ms) the current incomplete binary frame started waiting, 0 if none.
     uint64_t m_binaryPartialSince = 0;

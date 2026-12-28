@@ -11,6 +11,7 @@ tagged, rename **Unreleased** to the version and date, and start a new
 - Fix: a client in `RCVLOOP` that read slower than its events came got every event in the daemon's send buffer at once, which grew without limit (140 MB after a minute with a client that did not read, and the sender slowed down). Now the events stay in the client's queue (20 000 events) while 256 KB waits to be sent, and further events are dropped and counted as overruns (`STAT`), as for other clients
 - Docs: docs/capacity.md, how many events the TCP/IP interface moves (measured), the cost of a login, and the load tool `vscp-tcp-bench` (tests/bench, built with the tests)
 - Test: rcvloop_slow_client (tests/rcvloop)
+- Fix: a login no longer makes all other clients wait. The password check (Argon2id, about 0.2 s and 64 MB) ran in the thread that serves all clients; with a login every 0.2 s, events were 260 ms late. Now two login threads check passwords (up to 64 more logins wait, more fail with the reason `busy`), and the client's commands after `PASS` wait for its login. Test: login_threads (tests/login)
 
 ## v26.12.182 - 2026-12-26
 

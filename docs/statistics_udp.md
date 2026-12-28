@@ -115,7 +115,7 @@ Sent when the connection is closed. It has the fields of `connect` and:
 | `user` | The user the client logged in as, `""` if it never logged in. |
 | `authenticated` | True if the client logged in. |
 | `login-failures` | Number of failed login attempts on the connection. |
-| `failed-logins` | The first five failed attempts: `user` (the name that was tried, at most 64 characters) and `reason`: `unknown-user` (no such user), `wrong-password` or `host-denied` (the user may not connect from this address). |
+| `failed-logins` | The first five failed attempts: `user` (the name that was tried, at most 64 characters) and `reason`: `unknown-user` (no such user), `wrong-password`, `host-denied` (the user may not connect from this address) or `busy` (more than 64 logins waited for their password check at the same time). |
 | `binary-mode` | True if the client switched to the binary protocol. |
 | `binary-encryption` | Encryption of the binary protocol (0 = none). |
 | `connections` | Open client connections after this one closed. |

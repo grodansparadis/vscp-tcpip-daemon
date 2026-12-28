@@ -39,9 +39,13 @@ Read them as a guide, not as exact figures: the same test differed by up to 40 %
 
 ## Logging in
 
-A login (`PASS`) checks the password with Argon2id (libsodium's interactive limits: about 0.2 s of CPU and 64 MB of memory). This is done in the daemon's one thread, so **while a client logs in, all other clients wait**: with a login every 0.2 seconds the delay of events went from 0.26 ms to 260 ms, and a client that sent 1 000 events a second got 600 through. Clients that connect once and stay connected do not notice it; avoid clients that log in again for each event, and many clients that log in at the same time.
+A login (`PASS`, or the binary login) checks the password with Argon2id (libsodium's interactive limits: about 0.2 s of CPU and 64 MB of memory). Two login threads do this, not the thread that serves the clients, so the other clients do not wait while someone logs in: with a login every 0.2 seconds, a client that sent 1 000 events a second still got them all through, with a median delay of 0.36 ms. The client that logs in gets the reply when its password was checked; commands it sends after `PASS` wait until then.
 
-The 64 MB that a login uses is freed afterwards, but the system's memory allocator often keeps it for the process, so the daemon can show 80 – 100 MB of memory after many logins, from 15 MB at the start.
+Two logins are checked at the same time; up to 64 more wait for their turn, and a login beyond that fails (as a wrong password, with the reason `busy` in the [connection statistics](statistics_udp.md)). So many clients that log in at the same time wait longer for their reply, but they do not slow down the clients that are logged in.
+
+Version 26.12.182 and older checked the password in the thread that serves all clients: while a client logged in, all others waited, and with a login every 0.2 seconds the delay of events went from 0.26 ms to 260 ms and a client that sent 1 000 events a second got 600 through.
+
+The 64 MB that a check uses is freed afterwards, but the system's memory allocator often keeps it for the process, so the daemon can show 80 – 100 MB of memory after many logins, from 15 MB at the start.
 
 ## When clients can not keep up
 
@@ -75,6 +79,6 @@ build/tests/vscp-tcp-bench -p 9598 -u admin -w secret -b $(pidof vscpd)
 | -b | | The daemon's process id: shows its CPU use and memory (Linux). |
 | -R | | The receiving clients stop reading while it measures: a test of a slow client. |
 
-It prints the events sent and delivered a second, errors (`-OK` replies), the median and 99 % delay, and the daemon's CPU use and memory. All clients log in before it starts to measure; with many receiving clients that takes a while (see [Logging in](#logging-in)).
+It prints the events sent and delivered a second, errors (`-OK` replies), the median and 99 % delay, and the daemon's CPU use and memory. All clients log in before it starts to measure; with many receiving clients that takes a while (two logins are checked at the same time, see [Logging in](#logging-in)).
 
 [filename](./bottom_copyright.md ':include')
