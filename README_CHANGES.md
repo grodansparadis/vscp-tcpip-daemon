@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+## v26.12.190 - 2026-12-28
+
 - vscp library b77097bc: VSCP event dates read from JSON and XML were one month late, and the legacy JSON key `vscpObId` is read
 - Fix: a client in `RCVLOOP` that read slower than its events came got every event in the daemon's send buffer at once, which grew without limit (140 MB after a minute with a client that did not read, and the sender slowed down). Now the events stay in the client's queue (20 000 events) while 256 KB waits to be sent, and further events are dropped and counted as overruns (`STAT`), as for other clients
 - Docs: docs/capacity.md, how many events the TCP/IP interface moves (measured), the cost of a login, and the load tool `vscp-tcp-bench` (tests/bench, built with the tests)
