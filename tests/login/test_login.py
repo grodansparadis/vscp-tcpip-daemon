@@ -21,8 +21,10 @@ import tempfile
 import threading
 import time
 import unittest
+import uuid
 
 VSCPD = None
+PASSWORD = uuid.uuid4().hex  # Only this run's daemons have it
 
 
 def free_port():
@@ -34,11 +36,26 @@ def free_port():
 
 
 class Daemon:
+    """A vscpd of its own. The tests run in parallel: another test's daemon can
+    take the port that was free a moment ago, so the daemon is ready only when
+    a login with this run's own password works (else: start again on another
+    port)."""
+
     def __init__(self):
+        last = None
+        for _ in range(5):
+            try:
+                self.start()
+                return
+            except RuntimeError as e:
+                last = e
+                self.stop()
+        raise last
+
+    def start(self):
         import nacl.pwhash
         self.folder = tempfile.mkdtemp(prefix="vscpd-login-test-")
         self.port = free_port()
-        self.password = "secret"
         key_path = os.path.join(self.folder, "vscp.key")
         with open(key_path, "w") as handle:
             handle.write(os.urandom(32).hex().upper() + "\n")
@@ -50,7 +67,7 @@ class Daemon:
             "security": {"key": key_path},
             "tcpip": {"interface-address": "tcp://127.0.0.1:{}".format(self.port)},
             "remoteuser": [{"username": "admin",
-                            "password": nacl.pwhash.str(self.password.encode()).decode(),
+                            "password": nacl.pwhash.str(PASSWORD.encode()).decode(),
                             "privilege": "admin", "allowed_remotes": "", "allowed_events": "*:*"}],
         }
         config_path = os.path.join(self.folder, "vscpd.json")
@@ -59,25 +76,28 @@ class Daemon:
         self.log = open(os.path.join(self.folder, "vscpd.log"), "w")
         self.process = subprocess.Popen([VSCPD, "-s", "-r", self.folder, "-c", config_path],
                                         stdout=self.log, stderr=subprocess.STDOUT, cwd=self.folder)
-        deadline = time.monotonic() + 15
+        deadline = time.monotonic() + 30
         while True:
             if self.process.poll() is not None:
                 raise RuntimeError("vscpd exited early, see " + self.log.name)
             try:
-                socket.create_connection(("127.0.0.1", self.port), timeout=1).close()
+                login(self.port).close()  # Our own daemon, not another test's
                 return
-            except OSError:
+            except (OSError, ConnectionError, AssertionError):
                 if time.monotonic() > deadline:
-                    raise RuntimeError("vscpd did not start, see " + self.log.name)
-                time.sleep(0.1)
+                    raise RuntimeError("vscpd did not answer a login on port {}".format(self.port))
+                time.sleep(0.2)
 
     def stop(self):
+        if getattr(self, "process", None) is None:
+            return
         self.process.terminate()
         try:
             self.process.wait(timeout=10)
         except subprocess.TimeoutExpired:
             self.process.kill()
             self.process.wait()
+        self.process = None
         self.log.close()
         shutil.rmtree(self.folder, ignore_errors=True)
 
@@ -100,7 +120,7 @@ def login(port, rcvbuf=0):
     read_until_ok(s)
     s.sendall(b"USER admin\r\n")
     read_until_ok(s)
-    s.sendall(b"PASS secret\r\n")
+    s.sendall(b"PASS " + PASSWORD.encode() + b"\r\n")
     assert b"+OK" in read_until_ok(s)
     return s
 
@@ -136,7 +156,7 @@ class Login(unittest.TestCase):
 
         start = time.monotonic()
         for s in logins:
-            s.sendall(b"PASS secret\r\n")
+            s.sendall(b"PASS " + PASSWORD.encode() + b"\r\n")
         threads = [threading.Thread(target=wait_login, args=(s,)) for s in logins]
         for t in threads:
             t.start()
@@ -159,7 +179,7 @@ class Login(unittest.TestCase):
 
     def test_commands_after_pass_wait_for_the_login(self):
         s = connect_user(self.daemon.port)
-        s.sendall(b"PASS secret\r\nNOOP\r\nVERS\r\n")
+        s.sendall(b"PASS " + PASSWORD.encode() + b"\r\nNOOP\r\nVERS\r\n")
         buf = b""
         while buf.count(b"+OK") < 3:
             data = s.recv(65536)
