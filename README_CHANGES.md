@@ -8,6 +8,10 @@ tagged, rename **Unreleased** to the version and date, and start a new
 ## Unreleased
 
 - vscp library b77097bc: VSCP event dates read from JSON and XML were one month late, and the legacy JSON key `vscpObId` is read
+- Fix: a client in `RCVLOOP` that read slower than its events came got every event in the daemon's send buffer at once, which grew without limit (140 MB after a minute with a client that did not read, and the sender slowed down). Now the events stay in the client's queue (20 000 events) while 256 KB waits to be sent, and further events are dropped and counted as overruns (`STAT`), as for other clients
+- Docs: docs/capacity.md, how many events the TCP/IP interface moves (measured), the cost of a login, and the load tool `vscp-tcp-bench` (tests/bench, built with the tests)
+- Test: rcvloop_slow_client (tests/rcvloop)
+
 ## v26.12.182 - 2026-12-26
 
 - Fix: the rights `l2ctrl-events` and `hlo-events` are separate bits: `hlo-events` is 0x00080000 (it was 0x00040000, the same as `l2ctrl-events`). `user` has `l2ctrl-events`, `driver` has both. The internal broker of vscp-mqtt-daemon uses the same bits

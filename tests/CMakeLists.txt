@@ -38,6 +38,11 @@ add_test(NAME measurement COMMAND measurement_test)
 
 # Black-box tests that start the real daemon and talk to it over TCP
 if(NOT WIN32)
+    # vscp-tcp-bench: a load test tool (not run by ctest)
+    find_package(Threads REQUIRED)
+    add_executable(vscp-tcp-bench bench/vscp_tcp_bench.c)
+    target_link_libraries(vscp-tcp-bench PRIVATE Threads::Threads m)
+
     add_executable(binaryserver_test binaryserver.cpp)
     target_link_libraries(binaryserver_test PRIVATE vscpd_test_objects)
     add_dependencies(binaryserver_test vscpd)
@@ -72,6 +77,14 @@ if(NOT WIN32)
                         --vscpd $<TARGET_FILE:vscpd>
             )
             set_tests_properties(binaryserver_python PROPERTIES TIMEOUT 300)
+
+            # RCVLOOP with a client that reads too slowly
+            add_test(NAME rcvloop_slow_client
+                COMMAND ${Python3_EXECUTABLE} -I
+                        ${CMAKE_CURRENT_SOURCE_DIR}/rcvloop/test_rcvloop.py
+                        --vscpd $<TARGET_FILE:vscpd>
+            )
+            set_tests_properties(rcvloop_slow_client PROPERTIES TIMEOUT 300)
         endif()
     endif()
 endif()

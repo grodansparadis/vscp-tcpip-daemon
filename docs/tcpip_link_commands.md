@@ -323,6 +323,8 @@ The server replies:
 
 It then sends matching event lines as they become available. This is asynchronous delivery, not one `+OK` reply per event.
 
+A client that reads slower than its events come does not make the daemon keep them all: up to 20 000 events wait in the client's queue, and more are dropped and counted as overruns (the third number of `STAT`). See [Capacity](capacity.md#when-clients-can-not-keep-up).
+
 ### QUITLOOP / QUITRCVLOOP / QUITRECEIVELOOP :id=command-quitloop-quitrcvloop-quitreceiveloop
 
 Stop continuous delivery without closing the connection:

@@ -123,6 +123,22 @@ memmem(const void* haystack,
 //     return s;
 // }
 
+// A RCVLOOP client gets events from its queue only while less than this
+// is waiting to be sent to it. A client that reads slower than events come
+// then fills its own queue (CLIENT_ITEM_MAX_SEND_QUEUE_SIZE events) and
+// further events for it are dropped and counted as overruns (STAT), instead
+// of the send buffer growing without limit.
+static const size_t RCVLOOP_MAX_SEND_BUFFER = 256 * 1024;
+
+// Send queued events to a RCVLOOP client while its send buffer has room
+static void
+drainReceiveLoop(CTcpipSrv* server, struct mg_connection* conn)
+{
+    while (conn->send.len < RCVLOOP_MAX_SEND_BUFFER &&
+           server->sendOneEventFromQueue(conn, false)) {
+    }
+}
+
 static void
 processMainReceiveQueue(CTcpipSrv* server)
 {
@@ -3922,6 +3938,12 @@ tcpip_event_handler(struct mg_connection* conn, int ev, void* ev_data)
             static_cast<CClientItem*>(conn->fn_data)->getConnectionStats().bytesOut +=
               static_cast<uint64_t>(*static_cast<long*>(ev_data));
         }
+        // Room in the send buffer again: more events for a RCVLOOP client
+        auto* pClientItem = static_cast<CClientItem*>(conn->fn_data);
+        if (!conn->is_listening && !conn->is_closing && nullptr != pClientItem &&
+            pClientItem->isConnected() && pClientItem->isReceiveLoopActive()) {
+            drainReceiveLoop(server, conn);
+        }
     }
     else if (ev == MG_EV_WAKEUP || ev == MG_EV_POLL) {
         if (ev == MG_EV_WAKEUP && conn->is_listening && !conn->is_closing) {
@@ -3940,8 +3962,7 @@ tcpip_event_handler(struct mg_connection* conn, int ev, void* ev_data)
         }
 
         // Polling also delivers queued events if a wakeup was lost or failed.
-        while (server->sendOneEventFromQueue(conn, false)) {
-        }
+        drainReceiveLoop(server, conn);
     }
     else if (ev == MG_EV_CLOSE) {
         if (conn->is_listening) {

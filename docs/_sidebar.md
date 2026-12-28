@@ -19,6 +19,7 @@
   * [Binary TCP mode](binary_tcp_mode.md)
   * [Binary frame format](binary_frame_format.md)
   * [Security, TLS and Let's Encrypt](security_tls.md)
+  * [Capacity](capacity.md)
 
 * Logging, diagnostic and debugging
   * [Solving problems and troubleshooting](solving_problems.md)
