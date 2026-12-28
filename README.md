@@ -12,6 +12,8 @@
 
 ![VSCP Logo](https://github.com/grodansparadis/vscp-logo/blob/master/logo_100.png)
 
+**Documentation:** <https://grodansparadis.github.io/vscp-tcpip-daemon/>
+
 
 Full documentation is [here](https://grodansparadis.github.io/vscp-tcpip-daemon/#/)
 
