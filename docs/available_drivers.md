@@ -79,6 +79,7 @@ Before version 15 the decision matrix, tables and remote variables were part of 
 | [vscpl2drv-dm](https://github.com/grodansparadis/vscpl2drv-dm) | A fast decision matrix: when an event matches a row, send an event, write to the log, run a program, call a function in your own library or run a JavaScript. |
 | [vscpl2drv-automation](https://github.com/grodansparadis/vscpl2drv-automation) | Events at the right time: sunrise, sunset, twilight, solar noon and the moon, and any event at times of day, relative to the sun ("sunset-15m") or at intervals. |
 | [vscpl2drv-alarm](https://github.com/grodansparadis/vscpl2drv-alarm) | Sends e-mail, Telegram, Signal, SMS or webhooks (Home Assistant, ntfy, Slack, Discord, …) when a measurement is out of bounds, an event comes too often, or does not come at all. |
+| [vscpl2drv-llm](https://github.com/grodansparadis/vscpl2drv-llm) | Talk to the system in plain language through a local language model (Ollama, llama-server): ask how things are, give commands, make rules from a sentence and get reports. Only configured actions are done, and rules run without the model. |
 | [vscpl2drv-variable](https://github.com/grodansparadis/vscpl2drv-variable) | Keeps measurements in variables that other nodes can read over the VSCP register protocol. |
 | [vscpl2drv-table](https://github.com/grodansparadis/vscpl2drv-table) | Keeps measurement values in tables (SQLite) and answers questions about them: statistics over a time range (min, max, mean, median, …) and per hour or day values for diagrams. |
 
