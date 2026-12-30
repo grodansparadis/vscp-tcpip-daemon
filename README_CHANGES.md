@@ -7,7 +7,7 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
-## v26.12.200 - 2026-12-30
+## v26.12.202 - 2026-12-30
 
 - Docs: link to the documentation at the top of the README
 - Security fix: a client that had sent `USER` but not yet a correct `PASS` could use the commands of that user (the rights were checked on the user named by `USER`, not on a logged in user). Now such a client is told to log in (`-OK - Need to log in to perform this command.`), and `RESTART` and `SHUTDOWN` also need a logged in user

@@ -135,12 +135,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir dist
-          # Each build's checksums are checked in its own folder; then all
-          # files go to dist/. The names are unique; one that is in two builds
-          # with different contents is an error, as one would be lost
-          for a in artifacts/*/; do
-            (cd "$a" && for s in SHA256SUMS* *.sha256; do [ -f "$s" ] && sha256sum -c "$s"; done; true)
-          done
+          # All files go to dist/. The names are unique; one that is in two
+          # builds with different contents is an error, as one would be lost
           bad=0
           for f in artifacts/*/*; do
             [ -f "$f" ] || continue
@@ -151,6 +147,9 @@ jobs:
             fi
             cp "$f" "dist/$n"
           done
+          # The builds' checksums, checked here as some builds upload their
+          # checksum file apart from the files (Linux: sha256-<ubuntu>)
+          (cd dist && for s in SHA256SUMS* *.sha256; do [ -f "$s" ] && sha256sum -c "$s"; done; true)
           # One checksum file for all files
           (cd dist && sha256sum $(ls | grep -v -e '^SHA256SUMS' -e '\.sha256$') > SHA256SUMS)
           ls -l dist
