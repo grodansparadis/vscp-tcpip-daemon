@@ -112,10 +112,10 @@ class CGroupItem {
 
   public:
     /// Constructor
-    CGroupItem(void);
+    CGroupItem(void) = default;
 
     /// Destructor
-    virtual ~CGroupItem(void);
+    virtual ~CGroupItem(void) = default;
 
   private:
 };

@@ -207,6 +207,11 @@ void testBinaryTcp()
     assert(vscp_binary::read16(reply.data() + 1) == 0);
     assert(reply[0] == 0xf1 && !connection->is_closing);
     assert(connection->recv.len == 0 && !client.getBinaryPartialSince());
+    // mg_alloc_conn() does not link the connection into the manager, so
+    // mg_mgr_free() does not free it: free its buffers and the connection here
+    mg_iobuf_free(&connection->recv);
+    mg_iobuf_free(&connection->send);
+    mg_free(connection);
     mg_mgr_free(&manager);
     std::cout << "Binary TCP: fragmented AES commands, coalesced frames, "
                  "authorization, asynchronous events, RETR, TEXT and resync passed\n";

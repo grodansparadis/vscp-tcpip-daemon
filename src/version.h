@@ -1,5 +1,12 @@
+// version.h
+//
+// Version of vscpd. MAJOR.MINOR is the year and month, PATCH the number of
+// first-parent commits; scripts/scripts/update-version.sh sets them (CI does
+// this on every push).
+//
+
 #ifndef VSCPD_VERSION_H
-#define SCPD_VERSION_H
+#define VSCPD_VERSION_H
 
 #define VSCPD_VERSION_MAJOR 26
 #define VSCPD_VERSION_MINOR 12

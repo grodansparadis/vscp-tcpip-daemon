@@ -20,6 +20,13 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
 
+// The driver threads. deviceThread() loads a driver library and starts its
+// worker threads: for a level I (CANAL) driver one that receives from the
+// driver and one that writes to it, for a level II driver the same for VSCP
+// events. Events from a driver go to the main receive queue; events for a
+// driver come from its client's send queue.
+//
+
 #define _POSIX
 
 #include <dlfcn.h>
@@ -47,7 +54,60 @@
 #include "devicethread.h"
 
 ///////////////////////////////////////////////////////////////////////////////
+// abortDeviceThread
+//
+// Leaves the device thread early, after its client item has been added to
+// the client list: closes the driver if it was opened, unloads its library,
+// and removes the client item. Before, these exits left the client listed
+// as an interface (receiving events no one read) and the device with a
+// pointer to it, and an open driver was never closed before its library was
+// unloaded.
+//
+// @param pObj Control object
+// @param pDevItem The device
+// @param hdll Handle of the driver library, or nullptr if it was not loaded
+// @param bOpened True if the driver was opened (CanalOpen/VSCPOpen succeeded)
+// @return NULL, the thread's result
+//
+
+static void*
+abortDeviceThread(CControlObject* pObj,
+                  CDeviceItem* pDevItem,
+                  void* hdll,
+                  bool bOpened)
+{
+    if (bOpened) {
+        if ((VSCP_DRIVER_LEVEL1 == pDevItem->getLevel()) &&
+            (NULL != pDevItem->getProcCanalClose())) {
+            pDevItem->getProcCanalClose()(pDevItem->getOpenHandle());
+        }
+        else if ((VSCP_DRIVER_LEVEL2 == pDevItem->getLevel()) &&
+                 (NULL != pDevItem->getProcVSCPClose())) {
+            pDevItem->getProcVSCPClose()(pDevItem->getOpenHandle());
+        }
+    }
+
+    if (NULL != hdll) {
+        dlclose(hdll);
+    }
+
+    CClientItem* pClientItem = pDevItem->getClientItem();
+    pDevItem->setClientItem(NULL);
+    if (NULL != pClientItem) {
+        pObj->getClientList().removeClient(pClientItem);
+    }
+
+    return NULL;
+}
+
+///////////////////////////////////////////////////////////////////////////////
 // deviceThread
+//
+// The thread of one driver (pData is its CDeviceItem). It loads the driver
+// library, resolves its functions, opens it, registers the driver as a
+// client and starts the receive and write threads for its level, then waits
+// until the driver is asked to stop, stops those threads, closes the driver
+// and unloads the library.
 //
 
 void*
@@ -118,7 +178,7 @@ deviceThread(void* pdata)
     if (!hdll) {
         spdlog::error("Devicethread: Unable to load dynamic library. path = {}",
                       pDevItem->getPath().c_str());
-        return NULL;
+        return abortDeviceThread(pObj, pDevItem, nullptr, false);
     }
 
     //*************************************************************************
@@ -139,7 +199,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{} : Unable to get dl entry for CanalOpen.",
                           pDevItem->getName().c_str());
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * CANAL CLOSE * * * *
@@ -150,8 +210,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for CanalClose.",
                           pDevItem->getName().c_str());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * CANAL GETLEVEL * * * *
@@ -162,8 +221,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for CanalGetLevel.",
                           pDevItem->getName().c_str());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * CANAL SEND * * * *
@@ -173,8 +231,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for CanalSend.",
                           pDevItem->getName().c_str());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * CANAL DATA AVAILABLE * * * *
@@ -185,8 +242,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for CanalDataAvailable.",
                           pDevItem->getName().c_str());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * CANAL RECEIVE * * * *
@@ -197,8 +253,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for CanalReceive.",
                           pDevItem->getName().c_str());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * CANAL GET STATUS * * * *
@@ -209,8 +264,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for CanalGetStatus.",
                           pDevItem->getName().c_str());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * CANAL GET STATISTICS * * * *
@@ -221,8 +275,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for CanalGetStatistics.",
                           pDevItem->getName().c_str());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * CANAL SET FILTER * * * *
@@ -233,8 +286,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for CanalSetFilter.",
                           pDevItem->getName().c_str());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * CANAL SET MASK * * * *
@@ -245,8 +297,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for CanalSetMask.",
                           pDevItem->getName().c_str());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * CANAL GET VERSION * * * *
@@ -257,8 +308,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for CanalGetVersion.",
                           pDevItem->getName().c_str());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * CANAL GET DLL VERSION * * * *
@@ -269,8 +319,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for CanalGetDllVersion.",
                           pDevItem->getName().c_str());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * CANAL GET VENDOR STRING * * * *
@@ -282,8 +331,7 @@ deviceThread(void* pdata)
             spdlog::error(
               "{}: Unable to get dl entry for CanalGetVendorString.",
               pDevItem->getName().c_str());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // ******************************
@@ -343,8 +391,7 @@ deviceThread(void* pdata)
                           pDevItem->getPath(),
                           pDevItem->getConfigurationString(),
                           pDevItem->getDeviceFlags());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         spdlog::debug("{}: [Device tread] Level I Driver open.",
@@ -376,8 +423,7 @@ deviceThread(void* pdata)
                 spdlog::error(
                   "{}: Unable to run the device write worker thread.",
                   pDevItem->getName().c_str());
-                dlclose(hdll);
-                return NULL;
+                return abortDeviceThread(pObj, pDevItem, hdll, true);
             }
             pDevItem->setThreadLevel1Write(threadLevel1Write);
 
@@ -394,8 +440,7 @@ deviceThread(void* pdata)
                   pDevItem->getName().c_str());
                 pDevItem->setQuit(true);
                 pthread_join(pDevItem->getThreadLevel1Write(), NULL);
-                dlclose(hdll);
-                return NULL;
+                return abortDeviceThread(pObj, pDevItem, hdll, true);
             }
             pDevItem->setThreadLevel1Receive(threadLevel1Receive);
 
@@ -497,7 +542,8 @@ deviceThread(void* pdata)
                           "class={}, type={}",
                           pev->vscp_class,
                           pev->vscp_type);
-                        vscp_deleteEvent(pRemovedEvent);
+                        // _v2 frees the event, not only its data
+                        vscp_deleteEvent_v2(&pRemovedEvent);
                         continue;
                     }
 
@@ -506,10 +552,11 @@ deviceThread(void* pdata)
                     if (CANAL_ERROR_SUCCESS ==
                         pDevItem->getProcCanalSend()(pDevItem->getOpenHandle(),
                                                      &canmsg)) {
-                        // Remove the event and the node
+                        // Remove the event and the node. _v2 frees the
+                        // event, not only its data.
                         vscpEvent* pRemovedEvent =
                           pClientItem->getEventFromSendQueue(true);
-                        vscp_deleteEvent(pRemovedEvent);
+                        vscp_deleteEvent_v2(&pRemovedEvent);
                     }
                     else {
                         // Another try
@@ -537,9 +584,12 @@ deviceThread(void* pdata)
         spdlog::debug("{}: [Device tread] Level I Closed.",
                       pDevItem->getName().c_str());
 
+        // The worker threads are not joined here: the blocking version has
+        // joined them already, and the non-blocking version has none. Joining
+        // them again (or joining never-created thread handles) is undefined
+        // behaviour and could crash or hang the daemon when a level I driver
+        // was stopped.
         pDevItem->setQuit(true);
-        pthread_join(pDevItem->getThreadLevel1Write(), NULL);
-        pthread_join(pDevItem->getThreadLevel1Receive(), NULL);
 
         dlclose(hdll);
     }
@@ -560,7 +610,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for VSCPOpen.",
                           pDevItem->getName().c_str());
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * VSCP CLOSE * * * *
@@ -569,7 +619,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for VSCPClose.",
                           pDevItem->getName().c_str());
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * VSCPWRITE * * * *
@@ -578,7 +628,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for VSCPWrite.",
                           pDevItem->getName().c_str());
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * VSCPREAD * * * *
@@ -587,7 +637,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for VSCPBlockingReceive.",
                           pDevItem->getName().c_str());
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         // * * * * VSCP GET VERSION * * * *
@@ -597,7 +647,7 @@ deviceThread(void* pdata)
             // Free the library
             spdlog::error("{}: Unable to get dl entry for VSCPGetVersion.",
                           pDevItem->getName().c_str());
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         spdlog::debug("{}: Discovered all methods\n",
@@ -620,8 +670,7 @@ deviceThread(void* pdata)
               pDevItem->getName(),
               pDevItem->getPath(),
               pDevItem->getConfigurationString());
-            dlclose(hdll);
-            return NULL;
+            return abortDeviceThread(pObj, pDevItem, hdll, false);
         }
 
         spdlog::debug("{}: [Device tread] Level II Open.",
@@ -639,8 +688,7 @@ deviceThread(void* pdata)
             spdlog::error(
               "{}: Unable to run the device Level II write worker thread.",
               pDevItem->getName().c_str());
-            dlclose(hdll);
-            return NULL; // TODO close dll
+            return abortDeviceThread(pObj, pDevItem, hdll, true);
         }
         pDevItem->setThreadLevel2Write(threadLevel2Write);
 
@@ -661,8 +709,7 @@ deviceThread(void* pdata)
               pDevItem->getName().c_str());
             pDevItem->setQuit(true);
             pthread_join(pDevItem->getThreadLevel2Write(), NULL);
-            dlclose(hdll);
-            return NULL; // TODO close dll, kill other thread
+            return abortDeviceThread(pObj, pDevItem, hdll, true);
         }
         pDevItem->setThreadLevel2Receive(threadLevel2Receive);
 
@@ -696,6 +743,8 @@ deviceThread(void* pdata)
 
     // Remove messages in the client queues
     pObj->getClientList().removeClient(pClientItem);
+    // removeClient() deleted the client item: drop the device's pointer to it
+    pDevItem->setClientItem(NULL);
     // pthread_mutex_lock(&pObj->m_clientList.m_mutexClientItemList);
     // pObj->removeClient(pClientItem);
     // pthread_mutex_unlock(&pObj->m_clientList.m_mutexClientItemList);
@@ -707,6 +756,10 @@ deviceThread(void* pdata)
 
 ///////////////////////////////////////////////////////////////////////////////
 // deviceLevel1ReceiveThread
+//
+// Read CANAL messages from a level I driver (CanalBlockingReceive), turn
+// them into VSCP events (with the configured translation) and put them in
+// the main receive queue.
 //
 
 void*
@@ -826,6 +879,11 @@ deviceLevel1ReceiveThread(void* pData)
 ///////////////////////////////////////////////////////////////////////////////
 // deviceLevel1WriteThread
 //
+// Write the events in the driver client's send queue to a level I driver
+// (CanalBlockingSend). An event is removed from the queue only when it was
+// sent, could not be converted to CANAL, or is a level II event; a failed
+// send is retried.
+//
 
 void*
 deviceLevel1WriteThread(void* pData)
@@ -852,36 +910,47 @@ deviceLevel1WriteThread(void* pData)
             continue;
         }
 
-        vscpEvent* pev = pClientItem->getEventFromSendQueue(true);
+        // Look at the first event; it is taken out of the queue only when it
+        // has been handled, so a failed send is retried
+        vscpEvent* pev = pClientItem->getEventFromSendQueue(false);
         if (NULL != pev) {
 
-            // Trow away event if Level II and Level I interface
+            // Throw away a Level II event on a Level I interface
             if ((CClientItem::CLIENT_ITEM_INTERFACE_TYPE_DRIVER_LEVEL1 ==
                  pClientItem->getInterfaceType()) &&
                 (pev->vscp_class > 512)) {
-                vscp_deleteEvent(pev);
+                pev = pClientItem->getEventFromSendQueue(true);
+                vscp_deleteEvent_v2(&pev);
                 continue;
             }
 
             canalMsg msg;
             if (!vscp_convertEventToCanal(&msg, pev)) {
+                // Can not be sent: drop it (before, the event was freed and
+                // then the unconverted message was sent and the event freed
+                // a second time)
                 spdlog::error(
                   "deviceLevel1WriteThread - vscp_convertEventToCanal failed");
-                vscp_deleteEvent(pev);
+                pev = pClientItem->getEventFromSendQueue(true);
+                vscp_deleteEvent_v2(&pev);
+                continue;
             }
 
             if (CANAL_ERROR_SUCCESS ==
                 pDevItem->getProcCanalBlockingSend()(pDevItem->getOpenHandle(),
                                                      &msg,
                                                      300)) {
-                spdlog::error(
-                  "deviceLevel1WriteThread - m_proc_CanalBlockingSend failed");
-                vscp_deleteEvent(pev);
+                // Sent: remove it from the queue and free it. (The test was
+                // inverted: a sent event was logged as failed, and a failed
+                // one was dropped without being freed.) vscp_deleteEvent()
+                // frees only the data, vscp_deleteEvent_v2() the event too.
+                pev = pClientItem->getEventFromSendQueue(true);
+                vscp_deleteEvent_v2(&pev);
             }
             else {
                 // Give it another try
-                // pDevItem->getControlObject()
-                //   ->getClientList()
+                spdlog::trace("deviceLevel1WriteThread - "
+                              "m_proc_CanalBlockingSend failed, will retry");
                 continue;
             }
 
@@ -899,7 +968,8 @@ deviceLevel1WriteThread(void* pData)
 ///////////////////////////////////////////////////////////////////////////////
 // deviceLevel2ReceiveThread
 //
-//  Read from device
+//  Read events from a level II driver (VSCPRead, with a timeout) and put them in
+//  the main receive queue.
 //
 
 void*
@@ -983,7 +1053,8 @@ deviceLevel2ReceiveThread(void* pData)
 ///////////////////////////////////////////////////////////////////////////////
 // deviceLevel2WriteThread
 //
-//  Write to device
+//  Write the events in the driver client's send queue to a level II driver
+//  (VSCPWrite); a written event is removed from the queue and freed.
 //
 
 void*
@@ -1013,7 +1084,11 @@ deviceLevel2WriteThread(void* pData)
                                              pev,
                                              300)) {
 
-                pClientItem->getEventFromSendQueue(true);
+                // Written: remove it from the queue and free it (it was
+                // removed but never freed, so every event written to a
+                // level II driver leaked)
+                pev = pClientItem->getEventFromSendQueue(true);
+                vscp_deleteEvent_v2(&pev);
             }
             else {
                 // Give it another try

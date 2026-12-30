@@ -24,6 +24,17 @@
 // https://stackoverflow.com/questions/3919420/tutorial-on-using-openssl-with-pthreads
 //
 
+// CTcpipSrv: the TCP/IP link interface of the daemon. One server thread runs
+// the mongoose event loop with plain and TLS listeners. Each connection is a
+// client with its own queues: in text mode it sends line commands (USER,
+// PASS, SEND, RETR, RCVLOOP, ...), in binary mode it exchanges framed,
+// optionally encrypted and authenticated, events and commands. Passwords
+// are checked by a few login threads so a slow Argon2 check does not hold up
+// other clients. Events from clients and drivers go to the main receive
+// queue, which this thread empties: each event is recorded for discovery and
+// sent to every other client (drivers are clients too).
+//
+
 #include "pch.h"
 
 #include <list>
@@ -139,6 +150,8 @@ drainReceiveLoop(CTcpipSrv* server, struct mg_connection* conn)
     }
 }
 
+// Move the events in the main receive queue to the clients: each is recorded
+// for node discovery and sent to every client except the one it came from.
 static void
 processMainReceiveQueue(CTcpipSrv* server)
 {
@@ -174,6 +187,9 @@ processMainReceiveQueue(CTcpipSrv* server)
     }
 }
 
+// Periodic timer of the server thread: empty the main receive queue, end
+// binary logins that took too long, and send the RCVLOOP keep alive ("+OK"
+// or an empty binary reply) to idle receive loop clients once a second.
 static void
 timer_fn(void* arg)
 {
@@ -247,13 +263,12 @@ CTcpipSrv::CTcpipSrv(CControlObject* obj)
 
 CTcpipSrv::~CTcpipSrv()
 {
-    spdlog::debug(
-      "CTcpipSrv: Joining client thread and clearing command array");
-
-    pthread_join(m_tcpipClientThread, NULL);
-
-    // Remove all clients
-    m_pCtrlObj->getClientList().removeAllClients();
+    // Nothing to do. The server runs in the control object's TCP/IP worker
+    // thread, which is joined before the server is destroyed, so there is no
+    // thread to join here. The clients are not removed here either: the
+    // client list is a member of the control object declared after this
+    // server, so it has already been destroyed (its mutex too) when this
+    // destructor runs, and its own destructor has removed all clients.
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -353,6 +368,16 @@ CTcpipSrv::commandStartsWith(const std::string& cmd, bool bFix)
         }
     }
 
+    // The whole word must match: the command must be followed by the end of
+    // the line or by white space. Otherwise "quitter" was taken for QUIT,
+    // "statistics" for STAT, "PASSWORD x" for PASS with the password "ORD x"
+    // and any unknown word starting with "m" for MEASUREMENT.
+    if ((m_currentCommand.length() > cmd.length()) &&
+        (' ' != m_currentCommand[cmd.length()]) &&
+        ('\t' != m_currentCommand[cmd.length()])) {
+        return false;
+    }
+
     // If asked to do so remove the command and the separator. Only happens
     // on match.
     if (bFix) {
@@ -388,8 +413,20 @@ CTcpipSrv::commandHandler(struct mg_connection* conn,
     // Get client item
     CClientItem* pClientItem = static_cast<CClientItem*>(conn->fn_data);
 
-    // Get user item (can be NULL if not logged in)
-    auto pUserItem = pClientItem->getUserItem();
+    // The user whose rights the commands below are checked against. USER
+    // names a user before its password has been checked, so until PASS (or
+    // the challenge) has succeeded there is no user here and every command
+    // that needs a right is refused. Without this, "USER admin" followed by
+    // e.g. SHUTDOWN, RESTART or RCVLOOP worked without any password.
+    auto pUserItem = pClientItem->isAuthenticated()
+                       ? pClientItem->getUserItem()
+                       : CUserItemPtr();
+
+    // The answer when a command needs a right the client does not have: a
+    // client that has not logged in is told to log in
+    const char* msgNoRights = pClientItem->isAuthenticated()
+                                ? MSG_NO_RIGHTS_ERROR
+                                : MSG_NOT_ACCREDITED;
 
     // Must be connected
     if (!pClientItem->isConnected()) {
@@ -450,7 +487,7 @@ CTcpipSrv::commandHandler(struct mg_connection* conn,
             }
         }
         else {
-            write(conn, MSG_NO_RIGHTS_ERROR, strlen(MSG_NO_RIGHTS_ERROR));
+            write(conn, msgNoRights, strlen(msgNoRights));
         }
     }
 
@@ -473,7 +510,7 @@ CTcpipSrv::commandHandler(struct mg_connection* conn,
             }
         }
         else {
-            write(conn, MSG_NO_RIGHTS_ERROR, strlen(MSG_NO_RIGHTS_ERROR));
+            write(conn, msgNoRights, strlen(msgNoRights));
         }
     }
 
@@ -555,7 +592,7 @@ CTcpipSrv::commandHandler(struct mg_connection* conn,
             }
         }
         else {
-            write(conn, MSG_NO_RIGHTS_ERROR, strlen(MSG_NO_RIGHTS_ERROR));
+            write(conn, msgNoRights, strlen(msgNoRights));
         }
     }
 
@@ -574,7 +611,7 @@ CTcpipSrv::commandHandler(struct mg_connection* conn,
             }
         }
         else {
-            write(conn, MSG_NO_RIGHTS_ERROR, strlen(MSG_NO_RIGHTS_ERROR));
+            write(conn, msgNoRights, strlen(msgNoRights));
         }
     }
 
@@ -594,7 +631,7 @@ CTcpipSrv::commandHandler(struct mg_connection* conn,
             }
         }
         else {
-            write(conn, MSG_NO_RIGHTS_ERROR, strlen(MSG_NO_RIGHTS_ERROR));
+            write(conn, msgNoRights, strlen(msgNoRights));
         }
     }
 
@@ -688,7 +725,7 @@ CTcpipSrv::commandHandler(struct mg_connection* conn,
             }
         }
         else {
-            write(conn, MSG_NO_RIGHTS_ERROR, strlen(MSG_NO_RIGHTS_ERROR));
+            write(conn, msgNoRights, strlen(msgNoRights));
         }
     }
 
@@ -738,7 +775,7 @@ CTcpipSrv::commandHandler(struct mg_connection* conn,
             }
         }
         else {
-            write(conn, MSG_NO_RIGHTS_ERROR, strlen(MSG_NO_RIGHTS_ERROR));
+            write(conn, msgNoRights, strlen(msgNoRights));
         }
     }
 
@@ -758,7 +795,7 @@ CTcpipSrv::commandHandler(struct mg_connection* conn,
             }
         }
         else {
-            write(conn, MSG_NO_RIGHTS_ERROR, strlen(MSG_NO_RIGHTS_ERROR));
+            write(conn, msgNoRights, strlen(msgNoRights));
         }
     }
 
@@ -790,7 +827,7 @@ CTcpipSrv::commandHandler(struct mg_connection* conn,
             }
         }
         else {
-            write(conn, MSG_NO_RIGHTS_ERROR, strlen(MSG_NO_RIGHTS_ERROR));
+            write(conn, msgNoRights, strlen(msgNoRights));
         }
     }
 
@@ -811,7 +848,7 @@ CTcpipSrv::commandHandler(struct mg_connection* conn,
             }
         }
         else {
-            write(conn, MSG_NO_RIGHTS_ERROR, strlen(MSG_NO_RIGHTS_ERROR));
+            write(conn, msgNoRights, strlen(msgNoRights));
         }
     }
 
@@ -830,7 +867,7 @@ CTcpipSrv::commandHandler(struct mg_connection* conn,
             }
         }
         else {
-            write(conn, MSG_NO_RIGHTS_ERROR, strlen(MSG_NO_RIGHTS_ERROR));
+            write(conn, msgNoRights, strlen(msgNoRights));
         }
     }
 
@@ -3144,11 +3181,14 @@ CTcpipSrv::handleChallenge(struct mg_connection* conn)
         return;
     }
 
-    char sid[32] = { 0 };
-    char buf[65] = { 0 };
+    // 32 random bytes as 64 hex digits. The bytes must be unsigned: a signed
+    // char above 0x7f is printed as "ffffff.." and cut to "ff", which made
+    // about half of the session id a constant "ff".
+    unsigned char sid[32] = { 0 };
+    char buf[65]          = { 0 };
     mg_random(sid, sizeof(sid));
     for (size_t i = 0; i < sizeof(sid); i++) {
-        mg_snprintf(buf + i * 2, 3, "%02x", sid[i]);
+        mg_snprintf(buf + i * 2, 3, "%02x", static_cast<unsigned int>(sid[i]));
     }
     pClientItem->setSessionId(buf);
 
@@ -3281,9 +3321,20 @@ CTcpipSrv::handleClientRestart(struct mg_connection* conn)
     // Get client item
     CClientItem* pClientItem = static_cast<CClientItem*>(conn->fn_data);
 
+    // Only a logged-in user may restart the daemon (the caller has checked
+    // the right; this guards against a call from elsewhere)
+    if ((nullptr == pClientItem->getUserItem()) ||
+        !pClientItem->isAuthenticated()) {
+        write(conn, MSG_NOT_ACCREDITED, strlen(MSG_NOT_ACCREDITED));
+        return;
+    }
+
+    spdlog::info("tcp/ip client requested restart");
     write(conn, MSG_OK, strlen(MSG_OK));
 
-    sleep(1);
+    // No sleep here: this runs in the server's event loop, which must go on
+    // to send the reply. The signal only sets the quit flag; the loop then
+    // stops in order.
 #ifdef WIN32
     if (m_pCtrlObj) {
         m_pCtrlObj->m_bQuit = true;
@@ -3328,12 +3379,17 @@ CTcpipSrv::handleClientShutdown(struct mg_connection* conn)
 
     spdlog::info("tcp/ip client requested shutdown!!!");
 
+    // Only a logged-in user may stop the daemon. This used to answer +OK
+    // and then go on to stop it anyway.
     if ((nullptr == pUserItem) || !pClientItem->isAuthenticated()) {
-        write(conn, MSG_OK, strlen(MSG_OK));
+        write(conn, MSG_NOT_ACCREDITED, strlen(MSG_NOT_ACCREDITED));
+        return;
     }
 
     write(conn, MSG_GOODBY, strlen(MSG_GOODBY));
-    sleep(1);
+
+    // No sleep here: this runs in the server's event loop, which must go on
+    // to send the reply. The signal only sets the quit flag.
 
 #ifdef WIN32
     if (m_pCtrlObj) {

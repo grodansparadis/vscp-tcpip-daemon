@@ -1,3 +1,34 @@
+// measurement-command.cpp
+//
+// This file is part of the VSCP (https://www.vscp.org)
+//
+// The MIT License (MIT)
+//
+// Copyright © 2000-2026 Ake Hedman, the VSCP project <info@vscp.org>
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+//
+
+// The MEASUREMENT (M) command: parse the text arguments and encode the
+// measurement event. See measurement-command.h.
+//
+
 #include "pch.h"
 #include "measurement-command.h"
 
@@ -14,6 +45,8 @@
 
 namespace {
 
+/// Parse a decimal or 0x hexadecimal unsigned number of at most maximum;
+/// the whole text must be the number
 bool parseUnsigned(std::string_view text, uint64_t maximum, uint64_t& value)
 {
     int base = 10;
@@ -27,6 +60,8 @@ bool parseUnsigned(std::string_view text, uint64_t maximum, uint64_t& value)
            result.ptr == text.data() + text.size() && value <= maximum;
 }
 
+/// A decimal number as digits and a power of ten, so it is kept exactly:
+/// value = (negative ? -1 : 1) * digits * 10^exponent
 struct Decimal {
     bool negative = false;
     bool integerLiteral = true;
@@ -34,6 +69,8 @@ struct Decimal {
     int exponent = 0;
 };
 
+/// Parse [+-]digits[.digits][(e|E)[+-]digits] into a Decimal. The exponent
+/// is limited to 10000.
 bool parseDecimal(const std::string& text, Decimal& number)
 {
     size_t pos = 0;
@@ -76,6 +113,7 @@ bool parseDecimal(const std::string& text, Decimal& number)
     return pos == text.size();
 }
 
+/// Write the low bytes of value, most significant first
 void writeBigEndian(uint8_t* data, uint64_t value, size_t bytes)
 {
     for (size_t i = bytes; i > 0; --i) {
@@ -84,6 +122,9 @@ void writeBigEndian(uint8_t* data, uint64_t value, size_t bytes)
     }
 }
 
+/// Write an integer (the digits of number, which must have no fraction) as
+/// a two's complement big endian value in as few bytes as it needs, at most
+/// maximum. bytes receives the number of bytes written.
 bool writeSigned(uint8_t* data, const Decimal& number, size_t maximum,
                  uint16_t& bytes)
 {
@@ -103,11 +144,17 @@ bool writeSigned(uint8_t* data, const Decimal& number, size_t maximum,
     return true;
 }
 
+/// Gregorian leap year
 bool leapYear(unsigned year)
 {
     return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
 }
 
+/*!
+  The timestamp field: empty is now; a number is nanoseconds since the Unix
+  epoch; @YYYY-MM-DDTHH:MM:SS[.fraction][Z|+00:00] is a UTC time (1970 to
+  2554, fraction up to nine digits).
+*/
 bool parseTimestamp(std::string_view text, uint64_t& timestamp)
 {
     if (text.empty()) {
@@ -169,6 +216,7 @@ bool parseMeasurementCommand(const std::string& arguments,
                              const uint8_t* interfaceGuid,
                              vscpEventEx& event)
 {
+    // Split into at most nine comma separated fields
     std::array<std::string, 9> fields;
     size_t count = 0, start = 0;
     do {
@@ -181,6 +229,7 @@ bool parseMeasurementCommand(const std::string& arguments,
     } while (true);
     if (count < 3) return false;
 
+    // Class and type; the class decides the encoding
     uint64_t vscpClass = 0, type = 0;
     if (!parseUnsigned(fields[0], 65535, vscpClass) ||
         !parseUnsigned(fields[1], vscpClass < 512 ? 255 : 65535, type)) return false;
@@ -193,6 +242,7 @@ bool parseMeasurementCommand(const std::string& arguments,
     bool level2 = string || vscpClass == 1060;
     if (!coded && !zone && !raw32 && !raw64 && !level2) return false;
 
+    // unit, index, zone and subzone, each 0-255, then limited per class
     std::array<uint64_t, 4> metadata{};
     for (size_t i = 0; i < metadata.size(); ++i) {
         if (!fields[i + 3].empty() &&
@@ -222,6 +272,7 @@ bool parseMeasurementCommand(const std::string& arguments,
     }
     if (!parseTimestamp(fields[8], event.timestamp_ns)) return false;
 
+    // Index, zone and subzone lead the data of the zone and level II classes
     if (level2 || zone) {
         event.data[0] = index;
         event.data[1] = static_cast<uint8_t>(metadata[2]);
@@ -233,6 +284,9 @@ bool parseMeasurementCommand(const std::string& arguments,
         std::memcpy(event.data + 4, fields[2].c_str(), fields[2].size() + 1);
         return true;
     }
+    // Normalized integer: mantissa and decimal exponent. Leading zeros are
+    // dropped and trailing zeros moved into the exponent, so the mantissa
+    // fits in as few bytes as possible.
     if (zone) {
         size_t first = number.digits.find_first_not_of('0');
         number.digits = first == std::string::npos ? "0" : number.digits.substr(first);
@@ -257,6 +311,7 @@ bool parseMeasurementCommand(const std::string& arguments,
         event.sizeData = 5 + bytes;
         return true;
     }
+    // Classes 10-14: an integer literal is sent as a signed integer
     if (coded && number.integerLiteral) {
         event.data[0] = VSCP_DATACODING_INTEGER | (unit << 3) | index;
         uint16_t bytes = 0;
@@ -265,6 +320,8 @@ bool parseMeasurementCommand(const std::string& arguments,
         return true;
     }
 
+    // Floating point: float32 for 10-14 and 70-74, float64 otherwise. A
+    // value that overflows, or underflows to zero, is refused.
     double value = 0;
     std::istringstream input(fields[2]);
     input.imbue(std::locale::classic());

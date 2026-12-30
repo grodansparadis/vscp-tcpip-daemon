@@ -8,6 +8,18 @@ tagged, rename **Unreleased** to the version and date, and start a new
 ## Unreleased
 
 - Docs: link to the documentation at the top of the README
+- Security fix: a client that had sent `USER` but not yet a correct `PASS` could use the commands of that user (the rights were checked on the user named by `USER`, not on a logged in user). Now such a client is told to log in (`-OK - Need to log in to perform this command.`), and `RESTART` and `SHUTDOWN` also need a logged in user
+- Fix: a command name matched any longer word that starts with it (`SENDX` was `SEND`); now a command must be followed by a space, a tab or the end of the line
+- Fix: the session id sent at connect had `ffffff` in it for bytes of 0x80 and up (sign extension); it is 64 hexadecimal digits again
+- Fix: `runasuser` is fail-closed: an unknown user, or a failed `initgroups()`, `setgid()` or `setuid()`, now stops the daemon at start (before, it logged an error and went on as root). The supplementary groups of root are dropped (`initgroups`). Nothing is done when the daemon already runs as that user
+- Fix: `RESTART` stopped the daemon but did not start it again; now it starts again with the same arguments. The signal handlers only set flags (they called `fprintf` and could hang), and a signal before the daemon was set up no longer crashes it
+- Fix: the pid file is `/var/run/vscpd.pid` everywhere, and it is removed at exit only if the daemon wrote it (an error before that removed the pid file of a daemon already running)
+- Fix: a level I driver whose `CanalBlockingSend` failed lost the event; now it is sent again. A driver that could not be started left its client in the client list, its library loaded and the driver open; now they are removed, closed and unloaded
+- Fix: the statistics counted the data size of an event after the event had been sent and freed (use after free), events removed from full driver queues were not freed in full (`vscp_deleteEvent_v2`), the driver count (`getCountDrivers`) and the client and driver descriptions as text (id and flags) were wrong (none is used by a command yet), and the quit flags shared between threads are atomic
+- Fix: `src/version.h` tested a different include guard than it defined
+- Code: comments for the source files (file overviews, functions, the binary protocol), and license headers for `measurement-command.cpp` and `.h`
+- Test: the binary protocol and measurement tests free their connections (no leaks under AddressSanitizer)
+
 ## v26.12.190 - 2026-12-28
 
 - vscp library b77097bc: VSCP event dates read from JSON and XML were one month late, and the legacy JSON key `vscpObId` is read

@@ -38,6 +38,7 @@
 #if !defined(_DEVICELIST_H__0ED35EA7_E9E1_41CD_8A98_5EB3369B3194__INCLUDED_)
 #define _DEVICELIST_H__0ED35EA7_E9E1_41CD_8A98_5EB3369B3194__INCLUDED_
 
+#include <atomic>
 #include <deque>
 #include <string>
 
@@ -551,7 +552,8 @@ class CDeviceItem {
     bool m_bActive;
 
     // termination control
-    bool m_bQuit;
+    // Set by the thread that stops the driver, read by the driver's threads
+    std::atomic<bool> m_bQuit{ false };
 
     /*!
         GUID to use for driver interface if set

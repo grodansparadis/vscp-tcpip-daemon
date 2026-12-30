@@ -23,6 +23,12 @@
 
 
 
+// CUserItem is a user of the TCP/IP interface: name, password hash, rights,
+// the addresses it may connect from, the events it may send and its event
+// filter. CUserList holds the users (from the configuration's "remoteuser"
+// array) and validates logins.
+//
+
 #include "pch.h"
 
 #ifdef __GNUG__

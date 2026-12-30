@@ -20,6 +20,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
 
+// CDeviceItem is one configured driver (level I or level II) with its library
+// functions, client and threads; CDeviceList holds them all.
+//
+
 #define _POSIX
 #include <errno.h>
 #include <fcntl.h>
@@ -148,7 +152,7 @@ CDeviceItem::getAsString(void)
     str += m_strName + ",";
     str += m_strPath + ",";
     str += m_strConfiguration + ",";
-    str += vscp_str_format("%d,%ul,", (int)m_driverLevel, m_DeviceFlags);
+    str += vscp_str_format("%d,%u,", (int)m_driverLevel, (unsigned)m_DeviceFlags);
     str += m_interface_guid.getAsString() + ",";
     str += vscp_str_format("%04X", m_translation);
 
@@ -422,50 +426,22 @@ CDeviceList::getAllAsString(void)
 uint16_t
 CDeviceList::getCountDrivers(uint8_t type, bool bOnlyActive)
 {
+    // type 0 counts all levels, otherwise only drivers of that level.
+    // Before, a level I or level II count included every driver, and
+    // bOnlyActive was not used.
     uint16_t count = 0;
 
     std::deque<CDeviceItem*>::iterator iter;
     for (iter = m_devItemList.begin(); iter != m_devItemList.end(); ++iter) {
         CDeviceItem* pItem = *iter;
-        if (NULL != pItem) {
-            if (bOnlyActive) {
-                if (pItem->isEnabled()) {
-                    switch (type) {
-                        case 0:
-                            count++;
-                            break;
-
-                        case VSCP_DRIVER_LEVEL1:
-                            if (pItem->getLevel())
-                                count++;
-                            break;
-
-                        case VSCP_DRIVER_LEVEL2:
-                            if (pItem->getLevel())
-                                count++;
-                            break;
-                    }
-                }
-            }
-            else {
-                if (pItem->isEnabled()) {
-                    switch (type) {
-                        case 0:
-                            count++;
-                            break;
-
-                        case VSCP_DRIVER_LEVEL1:
-                            if (pItem->getLevel())
-                                count++;
-                            break;
-
-                        case VSCP_DRIVER_LEVEL2:
-                            if (pItem->getLevel())
-                                count++;
-                            break;
-                    }
-                }
-            }
+        if (NULL == pItem || !pItem->isEnabled()) {
+            continue;
+        }
+        if (bOnlyActive && !pItem->isActive()) {
+            continue;
+        }
+        if (0 == type || type == pItem->getLevel()) {
+            count++;
         }
     }
 

@@ -202,6 +202,11 @@ void testTcpHandler()
     assert(client.getStatistics().cntReceiveData == expected.size());
     assert(control.getClientList().getMainReceiveQueueSize() == 0);
     connection->fn_data = nullptr;
+    // mg_alloc_conn() does not link the connection into the manager, so
+    // mg_mgr_free() does not free it: free its buffers and the connection here
+    mg_iobuf_free(&connection->recv);
+    mg_iobuf_free(&connection->send);
+    mg_free(connection);
     mg_mgr_free(&manager);
 }
 

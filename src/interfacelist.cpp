@@ -19,6 +19,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
 
+// CInterfaceItem and CInterfaceList: the network interfaces of the host, an
+// IP and MAC address each.
+//
+
 #ifdef __GNUG__
     //#pragma implementation
 #endif

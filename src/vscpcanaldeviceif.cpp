@@ -25,6 +25,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+// VscpCanalDeviceIf: an older wrapper that loads a CANAL driver library and
+// calls its functions, with an XML configuration. It is not part of the
+// build (see CMakeLists.txt); the daemon loads drivers in devicethread.cpp.
+//
+
 #include <string>
 
 #include <dlfcn.h>

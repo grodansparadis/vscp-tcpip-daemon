@@ -20,6 +20,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
 
+// CClientItem is one client of the daemon (a TCP/IP connection or a driver)
+// with its send queue, filter, interface GUID and statistics. CClientList
+// holds the clients and the main receive queue, which every event from a
+// client passes through on its way to the others.
+//
+
 #define _POSIX
 
 #include <errno.h>
@@ -138,11 +144,14 @@ CClientItem::CClientItem()
     memset(&m_status, 0, sizeof(m_status));
 
     // Generate session ID
-    char sid[32] = { 0 };
-    char buf[65] = { 0 };
+    // 32 random bytes as 64 hex digits. The bytes must be unsigned: a signed
+    // char above 0x7f is printed as "ffffff.." and cut to "ff", which made
+    // about half of the session id a constant "ff".
+    unsigned char sid[32] = { 0 };
+    char buf[65]          = { 0 };
     mg_random(sid, sizeof(sid));
     for (size_t i = 0; i < sizeof(sid); i++) {
-        mg_snprintf(buf + i * 2, 3, "%02x", sid[i]);
+        mg_snprintf(buf + i * 2, 3, "%02x", static_cast<unsigned int>(sid[i]));
     }
     setSessionId(buf);
 
@@ -278,7 +287,7 @@ CClientItem::getClientItemAsString(void)
 {
     std::string str;
 
-    str = vscp_str_format("%ud,", m_clientID);
+    str = vscp_str_format("%u,", (unsigned) m_clientID);
     str += vscp_str_format("%d,", m_type);
     str += m_guid.toString();
     str += ",";
@@ -288,7 +297,7 @@ CClientItem::getClientItemAsString(void)
     str += ",";
     str += m_bOpen ? "true" : "false";
     str += ",";
-    str += vscp_str_format("%ul", m_flags);
+    str += vscp_str_format("%u", (unsigned) m_flags);
 
     return str;
 }
@@ -303,6 +312,12 @@ CClientItem::addEventToSendQueue(vscpEvent* pEvent)
     if (NULL == pEvent) {
         return false;
     }
+    // Read the size while the event is still ours: once it is in the queue
+    // and the lock is released, the consumer (a driver thread or the TCP/IP
+    // server) may send and free it at any time. It was read after the
+    // unlock, a use after free.
+    const uint16_t sizeData = pEvent->sizeData;
+
     // Mutex handle that is used for sharing of the client object
     pthread_mutex_lock(&m_mutexSendQueue);
     if (m_sendQueue.size() >= CLIENT_ITEM_MAX_SEND_QUEUE_SIZE) {
@@ -313,7 +328,7 @@ CClientItem::addEventToSendQueue(vscpEvent* pEvent)
     pthread_mutex_unlock(&m_mutexSendQueue);
 
     // // TX Statistics
-    m_statistics.cntTransmitData += pEvent->sizeData;
+    m_statistics.cntTransmitData += sizeData;
     m_statistics.cntTransmitFrames++;
 
     // Signal that an event has been added to the send queue

@@ -514,7 +514,7 @@ class CClientItem {
         This is used to indicate if the client channel is currently open and
        available for communication. Open is NOT the same as being connected.
     */
-    bool m_bOpen;
+    bool m_bOpen = false;
 
     /// Interface type: CANAL, TCP/IP
     CLIENT_ITEM_INTERFACE_TYPE m_type;
@@ -606,14 +606,14 @@ class CClientItem {
     /*!
         Pointer to arbitrary user data object
     */
-    void* m_pdata;
+    void* m_pdata = nullptr;
 
     ///////////////////////////////////////////////////////////////////////////
     ///                       Used by TCP/IP client thread
     //////////////////////////////////////////////////////////////////////////
 
     /// millisecond timestamp since last client activity (used for receive loop)
-    uint32_t m_clientActivity;
+    uint32_t m_clientActivity = 0;
 
     /// Session id
     std::string m_sid;

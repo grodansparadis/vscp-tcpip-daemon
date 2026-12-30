@@ -20,6 +20,16 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
 
+// vscpd: the VSCP TCP/IP daemon. main() reads the command line, forks into
+// the background (unless -s), writes the pid file, sets up the signals and
+// runs the control object. On Windows it can run as a service.
+//
+// Signals: SIGINT, SIGTERM, SIGQUIT, SIGABRT, SIGHUP and SIGUSR1 (sent by
+// the SHUTDOWN command) stop the daemon; SIGUSR2 (sent by the RESTART
+// command) stops it and starts it again with the same arguments; SIGPIPE is
+// ignored.
+//
+
 #ifdef WIN32
 // For getopt
 #define __GNU_LIBRARY__
@@ -82,7 +92,13 @@
 // #define DEBUG
 
 // Globals for the daemon
-int gbStopDaemon;
+
+// Set by the signal handlers: 1 when the daemon is asked to stop for good
+volatile sig_atomic_t gbStopDaemon = 0;
+
+// Set by the restart signal (SIGUSR2, sent by the RESTART command): after an
+// orderly shutdown main() starts the daemon again with the same arguments
+static volatile sig_atomic_t gbRestartDaemon = 0;
 bool gbDontRunAsDaemon = false;
 
 // Statistics collectors given with -u (host:port)
@@ -96,6 +112,24 @@ uint8_t __vscp_key[32] = { 0x2d, 0xbb, 0x07, 0x9a, 0x38, 0x98, 0x5a, 0xf0, 0x0e,
 // Control object
 CControlObject *gpobj;
 
+#ifndef WIN32
+// The pid file, written when the daemon forks into the background
+static const char *const PID_FILE = "/var/run/vscpd.pid";
+// True once this process wrote the pid file. Only then is it removed: a
+// failed start must not remove the file of a vscpd that is running.
+static bool gbPidFileWritten = false;
+
+// Remove the pid file if this process wrote it
+static void
+removePidFile(void)
+{
+  if (gbPidFileWritten) {
+    unlink(PID_FILE);
+    gbPidFileWritten = false;
+  }
+}
+#endif
+
 #ifdef WIN32
 static char serviceName[] = "tcpip-vscpd";
 static SERVICE_STATUS_HANDLE serviceStatusHandle = nullptr;
@@ -107,6 +141,7 @@ static int serviceArgc = 0;
 static char** serviceArgv = nullptr;
 static int serviceResult = EXIT_FAILURE;
 
+// Windows service: report the service state to the service manager
 static bool
 reportServiceStatus(DWORD state, DWORD error = NO_ERROR)
 {
@@ -125,6 +160,7 @@ reportServiceStatus(DWORD state, DWORD error = NO_ERROR)
   return true;
 }
 
+// Windows service: stop and shutdown requests stop the daemon
 static DWORD WINAPI
 serviceHandler(DWORD control, DWORD, LPVOID, LPVOID)
 {
@@ -182,23 +218,58 @@ createDirectoryRecursive(const std::string &path)
   return true;
 }
 
-void
-_sighandlerStop(int sig)
+///////////////////////////////////////////////////////////////////////////////
+// Signal handlers
+//
+// Only async-signal-safe work is done here: a fixed message is written with
+// write(2) (fprintf and strerror are not safe in a signal handler and can
+// deadlock if the signal arrives while another thread holds the stdio lock),
+// and the quit flags are set. The main loop does the actual shutdown.
+//
+
+#ifndef WIN32
+// Write a fixed message to stderr (async-signal-safe)
+static void
+signalMessage(const char *msg, size_t len)
 {
-  fprintf(stderr, "vscpd: signal received, forced to stop.\n");
-  gpobj->m_bQuit = true;
-  gbStopDaemon   = true;
+  ssize_t rv = ::write(STDERR_FILENO, msg, len);
+  (void) rv; // Nothing can be done about a failed write here
+}
+#endif
+
+// SIGINT, SIGTERM, SIGQUIT, SIGABRT, SIGHUP, SIGUSR1: stop the daemon
+void
+_sighandlerStop(int /*sig*/)
+{
+#ifndef WIN32
+  static const char msg[] = "vscpd: signal received, stopping.\n";
+  signalMessage(msg, sizeof(msg) - 1);
+#endif
+  gbStopDaemon = 1;
+  // The signal can arrive before the control object exists
+  if (nullptr != gpobj) {
+    gpobj->m_bQuit = true;
+  }
 }
 
+// SIGUSR2 (the RESTART command): stop, then start again (see main)
 void
-_sighandlerRestart(int sig)
+_sighandlerRestart(int /*sig*/)
 {
-  fprintf(stderr, "vscpd: signal received, restart. %s\n", strerror(errno));
-  gpobj->m_bQuit = true;
-  gbStopDaemon   = false;
+#ifndef WIN32
+  static const char msg[] = "vscpd: signal received, restarting.\n";
+  signalMessage(msg, sizeof(msg) - 1);
+#endif
+  gbStopDaemon    = 0;
+  gbRestartDaemon = 1;
+  if (nullptr != gpobj) {
+    gpobj->m_bQuit = true;
+  }
 }
 
 #ifndef WIN32
+// Fork into the background and start a new session (not with -s); the
+// standard streams go to /dev/null. sid receives the session id.
 static bool
 daemonize(pid_t *sid)
 {
@@ -244,6 +315,7 @@ daemonize(pid_t *sid)
   return true;
 }
 
+// Write the process id to path
 static bool
 writePidFile(const char *path, pid_t sid)
 {
@@ -257,10 +329,14 @@ writePidFile(const char *path, pid_t sid)
   return true;
 }
 
+// Install the signal handlers (see the top of the file)
 static void
 setupSignalHandlers()
 {
   struct sigaction my_action;
+  memset(&my_action, 0, sizeof(my_action));
+  // Block no other signals while a handler runs
+  sigemptyset(&my_action.sa_mask);
 
   // Ignore SIGPIPE
   my_action.sa_handler = SIG_IGN;
@@ -291,6 +367,18 @@ setupSignalHandlers()
   my_action.sa_handler = _sighandlerStop;
   my_action.sa_flags   = SA_RESTART;
   sigaction(SIGHUP, &my_action, NULL);
+
+  // SIGUSR1: orderly stop. Sent by the SHUTDOWN command (text and binary
+  // protocol). Without a handler the default action would kill the process
+  // at once, skipping the cleanup.
+  my_action.sa_handler = _sighandlerStop;
+  my_action.sa_flags   = SA_RESTART;
+  sigaction(SIGUSR1, &my_action, NULL);
+
+  // SIGUSR2: orderly stop followed by a restart. Sent by the RESTART command.
+  my_action.sa_handler = _sighandlerRestart;
+  my_action.sa_flags   = SA_RESTART;
+  sigaction(SIGUSR2, &my_action, NULL);
 }
 #endif // !WIN32
 
@@ -298,6 +386,11 @@ setupSignalHandlers()
 // The one and only app. object
 //
 
+// Run the daemon: parse the options (-s do not fork, -c configuration file,
+// -r root folder, -k the 32 byte key in hex, -u host:port to send
+// statistics to (repeatable), -d debug flags, -g license, -v version,
+// -h help), fork, set up signals and run the control object until it
+// stops. Returns the process exit code.
 static int
 runDaemon(int argc, char **argv)
 {
@@ -351,7 +444,7 @@ runDaemon(int argc, char **argv)
 #endif
   
 
-  gbStopDaemon = false;
+  gbStopDaemon = 0;
 
   while ((opt = getopt(argc, argv, "d:c:r:k:u:hgsv")) != -1) {
     switch (opt) {
@@ -410,11 +503,12 @@ runDaemon(int argc, char **argv)
   }
 
   if (!gbDontRunAsDaemon) {
-    if (!writePidFile("/var/run/vscpd.pid", sid)) {
-      console->warn("Writing pid file failed (access rights?).");
+    if (!writePidFile(PID_FILE, sid)) {
+      console->warn("Writing pid file {} failed (access rights?).", PID_FILE);
     }
     else {
-      console->debug("Writing pid file [/var/run/vscpd.pid] sid={}", static_cast<unsigned int>(sid));
+      gbPidFileWritten = true;
+      console->debug("Writing pid file [{}] sid={}", PID_FILE, static_cast<unsigned int>(sid));
     }
   }
 #endif // WIN32
@@ -425,8 +519,6 @@ runDaemon(int argc, char **argv)
     if (-1 == chdir("/var/lib/vscp/vscpd")) {
       console->warn("Unable to chdir to home folder [/var/lib/vscp/vscpd] errno={} ({})", errno, strerror(errno));
     }
-
-    unlink("/var/run/vscpd.pid");
   }
 
   setupSignalHandlers();
@@ -447,7 +539,7 @@ runDaemon(int argc, char **argv)
       if (!gpobj->m_statsUdp.addTarget(target, err)) {
         console->critical("Statistics collector -u {}: {}", target, err);
 #ifndef WIN32
-        unlink("/var/run/vscpd.pid");
+        removePidFile();
 #endif
         delete gpobj;
         gpobj = nullptr;
@@ -460,7 +552,7 @@ runDaemon(int argc, char **argv)
   if (!gpobj->init(strcfgfile, rootFolder)) {
     console->critical("Can't initialize daemon. Exiting.");
 #ifndef WIN32
-    unlink("/var/run/vscpd.pid");
+    removePidFile();
 #endif
     // The control object logs in its destructor, so delete it before the
     // loggers are shut down (the other order crashes)
@@ -495,7 +587,7 @@ runDaemon(int argc, char **argv)
     success = false;
     console->critical("vscpd: Unable to start the vscpd application. Exiting.");
 #ifndef WIN32
-    unlink("/var/run/vscpd.pid");
+    removePidFile();
 #endif
   }
 
@@ -523,7 +615,8 @@ runDaemon(int argc, char **argv)
   delete gpobj;
 
 #ifndef WIN32
-  unlink("/var/run/vscp/vscpd.pid");
+  // The pid file written at start (only when running as a daemon)
+  removePidFile();
 #endif
   gpobj = NULL;
 
@@ -536,6 +629,7 @@ runDaemon(int argc, char **argv)
 }
 
 #ifdef WIN32
+// Windows service: the service's main function; runs the daemon
 static void WINAPI
 serviceMain(DWORD, LPSTR*)
 {
@@ -591,13 +685,35 @@ main(int argc, char** argv)
   }
   return serviceResult;
 #else
-  return runDaemon(argc, argv);
+  // getopt() may permute argv: keep the original arguments for a restart
+  std::vector<std::string> original(argv, argv + argc);
+
+  int rv = runDaemon(argc, argv);
+
+  if (gbRestartDaemon) {
+    // RESTART: the daemon has shut down in order (sockets closed, drivers
+    // stopped); start it again in this process with the same arguments.
+    std::vector<char *> args;
+    for (std::string &arg : original) {
+      args.push_back(&arg[0]);
+    }
+    args.push_back(nullptr);
+#ifdef __linux__
+    execv("/proc/self/exe", args.data());
+#endif
+    execvp(args[0], args.data());
+    // Only reached when exec failed
+    fprintf(stderr, "vscpd: restart failed: %s\n", strerror(errno));
+    return EXIT_FAILURE;
+  }
+  return rv;
 #endif
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 // copyleft
 
+// Print the license (-g)
 void
 copyleft(void)
 {
@@ -618,6 +734,7 @@ copyleft(void)
 ///////////////////////////////////////////////////////////////////////////////
 // help
 
+// Print the command line help (-h)
 void
 help(char *szPrgname)
 {

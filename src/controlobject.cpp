@@ -1,5 +1,4 @@
-// ControlObject.cpp: m_path_db_vscp_logimplementation of the CControlObject
-// class.
+// ControlObject.cpp: implementation of the CControlObject class.
 //
 // This file is part of the VSCP (https://www.vscp.org)
 //
@@ -19,6 +18,13 @@
 // along with this program; if not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: GPL-2.0-only
+//
+
+// CControlObject: the daemon itself. It reads the configuration, sets up
+// logging, changes to the configured user, finds the GUID, opens the
+// databases, and runs the TCP/IP server thread (which also moves events
+// between clients and drivers) and the driver threads until it is told to
+// stop.
 //
 
 #define _POSIX
@@ -53,6 +59,7 @@
 #include <netdb.h>
 #include <netinet/in.h>
 #include <pthread.h>
+#include <grp.h>
 #include <pwd.h>
 #include <sys/ioctl.h>
 #include <sys/msg.h>
@@ -153,6 +160,9 @@ tcpipWorkerThread(void* pdata); // tcpipsrv.cpp
 ///////////////////////////////////////////////////////////////////////////////
 // log_to_spdlog
 //
+// Mongoose logs one character at a time: collect a line, then log it with
+// spdlog at the matching level.
+//
 
 static void
 log_to_spdlog(char ch, void* param)
@@ -202,6 +212,7 @@ log_to_spdlog(char ch, void* param)
     line.clear();
 }
 
+// Send Mongoose's log to spdlog
 void
 init_mongoose_logging()
 {
@@ -372,15 +383,28 @@ CControlObject::init(std::string& strcfgfile, std::string& rootFolder)
 
 #ifndef WIN32
     if (m_runAsUser.length()) {
+        // A failure stops the start: going on would run the daemon with the
+        // privileges it was configured to give up
         struct passwd* pw;
         if (NULL == (pw = getpwnam(m_runAsUser.c_str()))) {
-            spdlog::error("Unknown user.");
+            spdlog::critical("Unknown user {} (runasuser).", m_runAsUser);
+            return FALSE;
         }
-        else if (setgid(pw->pw_gid) != 0) {
-            spdlog::error("setgid() failed. [{}]", strerror(errno));
-        }
-        else if (setuid(pw->pw_uid) != 0) {
-            spdlog::error("setuid() failed. [{}]", strerror(errno));
+        // Already that user (systemd User=): nothing to change. Otherwise
+        // root's supplementary groups are replaced by the user's first.
+        if (getuid() != pw->pw_uid || geteuid() != pw->pw_uid) {
+            if (initgroups(pw->pw_name, pw->pw_gid) != 0) {
+                spdlog::critical("initgroups() for user {} failed. [{}]", m_runAsUser, strerror(errno));
+                return FALSE;
+            }
+            if (setgid(pw->pw_gid) != 0) {
+                spdlog::critical("setgid() failed. [{}]", strerror(errno));
+                return FALSE;
+            }
+            if (setuid(pw->pw_uid) != 0) {
+                spdlog::critical("setuid() failed. [{}]", strerror(errno));
+                return FALSE;
+            }
         }
     }
 #ifdef __linux__
@@ -2707,6 +2731,10 @@ CControlObject::readConfiguration(const std::string& strcfgfile)
 //
 // Is there any messages to send from Level II clients. Send it/them to all
 // devices/clients except for itself.
+//
+// Disabled (the loop condition starts with 0): the TCP/IP server thread
+// now empties the main receive queue (processMainReceiveQueue in
+// tcpipsrv.cpp), so this thread returns at once.
 //
 
 void*

@@ -36,6 +36,8 @@
 
 #include "mongoose.h"
 
+#include <atomic>
+
 #include "clientlist.h"
 #include "controlobject.h"
 #include "securemem.h"
@@ -165,14 +167,41 @@ class CTcpipSrv {
     /// Destructor
     ~CTcpipSrv();
 
+    /*!
+     * Send a binary protocol frame: encrypted as the client chose and
+     * authenticated with the HMAC key if one is configured. On failure the
+     * connection is closed.
+     * @param conn Client connection
+     * @param frame The frame, with its CRC
+     * @return false if the frame could not be encoded or sent
+     */
     bool writeBinaryFrame(struct mg_connection* conn,
                           std::vector<uint8_t> frame);
+    /*!
+     * Send a binary reply frame for a command.
+     * @param conn Client connection
+     * @param command The command answered
+     * @param error VSCP_ERROR_SUCCESS or the error code
+     * @param arguments Reply arguments
+     * @return false if the reply could not be built or sent
+     */
     bool writeBinaryReply(struct mg_connection* conn,
                           uint16_t command,
                           uint16_t error,
                           const std::vector<uint8_t>& arguments = {});
+    /*!
+     * Handle one decoded binary frame: an event to send, or a command.
+     * @param conn Client connection
+     * @param frame The decoded frame (header removed, CRC checked)
+     */
     void handleBinaryFrame(struct mg_connection* conn,
                            const std::vector<uint8_t>& frame);
+    /*!
+     * Take the complete commands (text mode: lines) or frames (binary
+     * mode) from the receive buffer and handle them. A partial frame is
+     * left for later; a login being checked pauses input.
+     * @param conn Client connection
+     */
     void handleIncomingData(struct mg_connection* conn);
 
     /*!
@@ -191,6 +220,15 @@ class CTcpipSrv {
      * @param count Number of bytes to discard
      */
     void discardBinaryInput(struct mg_connection* conn, size_t count);
+    /*!
+     * An event frame from a binary client: check the client's rights (as
+     * for SEND, including the protocol and HLO class rights), then put the
+     * event in the main receive queue, from which it goes to the other
+     * clients and the drivers.
+     * @param conn Client connection
+     * @param frame The event frame
+     * @return VSCP_ERROR_SUCCESS, or the error for the reply
+     */
     uint16_t enqueueBinaryEvent(struct mg_connection* conn,
                                 const std::vector<uint8_t>& frame);
 
@@ -704,7 +742,8 @@ class CTcpipSrv {
     CControlObject* m_pCtrlObj;
 
     /// @brief Run baby run flag
-    bool m_bRun;
+    // Cleared by stopServer() from another thread, read by the server loop
+    std::atomic<bool> m_bRun{ true };
 
     /*!
         Interface used for TCP/IP connection(s) One or many
@@ -775,8 +814,6 @@ class CTcpipSrv {
 
     // *************************************************************************
 
-    // TCP/IP client thread
-    pthread_t m_tcpipClientThread{};
 };
 
 #endif
