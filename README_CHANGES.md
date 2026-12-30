@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+## v26.12.200 - 2026-12-30
+
 - Docs: link to the documentation at the top of the README
 - Security fix: a client that had sent `USER` but not yet a correct `PASS` could use the commands of that user (the rights were checked on the user named by `USER`, not on a logged in user). Now such a client is told to log in (`-OK - Need to log in to perform this command.`), and `RESTART` and `SHUTDOWN` also need a logged in user
 - Fix: a command name matched any longer word that starts with it (`SENDX` was `SEND`); now a command must be followed by a space, a tab or the end of the line
@@ -19,6 +21,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 - Fix: `src/version.h` tested a different include guard than it defined
 - Code: comments for the source files (file overviews, functions, the binary protocol), and license headers for `measurement-command.cpp` and `.h`
 - Test: the binary protocol and measurement tests free their connections (no leaks under AddressSanitizer)
+
+- CI: a release workflow (`.github/workflows/release.yml`): a pushed version tag builds everything with the build workflows, checks the checksums and every Debian package (bookworm, trixie and Ubuntu; amd64, arm64, armhf), publishes the release with its section of README_CHANGES.md as the notes, and starts the PDF manual. Run by hand it is a dry run. The build workflows no longer make releases themselves (each made a part of it, without notes)
 
 ## v26.12.190 - 2026-12-28
 

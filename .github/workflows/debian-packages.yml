@@ -3,17 +3,17 @@ name: Debian & Raspberry Pi packages
 on:
   push:
     branches: [ master, main ]
-    tags:
-      - 'v*'
   pull_request:
     branches: [ master, main ]
+  # Called by release.yml for a release (and its dry run)
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: debian-packages-${{ github.ref }}
+  group: debian-packages-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -94,31 +94,3 @@ jobs:
             dist/*.deb
             ${{ steps.sha256sums_81.outputs.file }}
           if-no-files-found: error
-
-  release:
-    name: Publish Debian & Raspberry Pi packages
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - name: Download all packages
-        uses: actions/download-artifact@v8
-        with:
-          path: dist
-          pattern: vscpd-*
-          merge-multiple: true
-
-      - name: Write SHA256SUMS for the packages
-        working-directory: dist
-        run: |
-          sha256sum *.deb > SHA256SUMS-debian-raspberry-pi
-          cat SHA256SUMS-debian-raspberry-pi
-
-      - name: Attach packages to GitHub Release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: |
-            dist/*.deb
-            dist/SHA256SUMS-debian-raspberry-pi
