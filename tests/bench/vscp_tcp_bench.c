@@ -10,7 +10,7 @@
 //
 // See docs/capacity.md.
 //
-// The MIT License (MIT) - Copyright © 2000-2026 Ake Hedman, the VSCP project
+// The MIT License (MIT) - Copyright © 2000-2027 Ake Hedman, the VSCP project
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>

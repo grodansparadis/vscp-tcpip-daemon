@@ -3,7 +3,7 @@
 //
 // This file is part of the VSCP (https://www.vscp.org)
 //
-// Copyright (C) 2000-2026 Ake Hedman, contributors, the VSCP project
+// Copyright (C) 2000-2027 Ake Hedman, contributors, the VSCP project
 // <info@vscp.org>
 //
 // This program is free software; you can redistribute it and/or modify

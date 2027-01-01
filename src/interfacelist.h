@@ -2,7 +2,7 @@
 //
 // This file is part of the VSCP (https://www.vscp.org)
 //
-// Copyright (C) 2000-2026 Ake Hedman and contributors, the VSCP Project
+// Copyright (C) 2000-2027 Ake Hedman and contributors, the VSCP Project
 // <info@vscp.org>
 //
 // This program is free software; you can redistribute it and/or modify
@@ -30,7 +30,7 @@
   @author Ake Hedman and contributors, the VSCP project
   @date 2000-2026
   @version 1.0
-  @copyright Copyright (C) 2000-2026 Ake Hedman and contributors, the VSCP project
+  @copyright Copyright (C) 2000-2027 Ake Hedman and contributors, the VSCP project
   @license MIT License
   */
 
