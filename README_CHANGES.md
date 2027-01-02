@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- VSCP library updated (pinned commit 098e221): event timestamps (`vscp_makeTimeStamp`) are microseconds on all systems (on Linux milliseconds were added to microseconds, on Windows they were seconds); JSON event data must be bytes (0-255), where a larger, negative or fractional value wrapped or was undefined behaviour; dates outside the nanosecond timestamp range (before 1970 in JSON events, after about 2262) are refused
+
 ## v26.12.202 - 2026-12-30
 
 - Docs: link to the documentation at the top of the README
