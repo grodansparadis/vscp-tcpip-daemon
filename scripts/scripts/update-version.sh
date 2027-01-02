@@ -4,7 +4,9 @@ set -euo pipefail
 
 version_file=${1:-src/version.h}
 year=$(date -u +%y)
-month=$(date -u +%m)
+# The month without a leading zero (27.1.x, as vscp-mqtt-daemon): the value
+# is also used as a C integer literal, where 08 and 09 are invalid octal
+month=$((10#$(date -u +%m)))
 # First-parent commit count keeps the patch identical for CI artifacts and local cpack
 patch=$(git rev-list --count --first-parent HEAD)
 version="${year}.${month}.${patch}"

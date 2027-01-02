@@ -7,6 +7,8 @@ tagged, rename **Unreleased** to the version and date, and start a new
 
 ## Unreleased
 
+- Version: the month has no leading zero (27.1.x, as vscp-mqtt-daemon; 27.01.208 was the last with one). The month is also a C integer literal in the code, where 08 and 09 are invalid octal, so builds in August and September would have failed. Packages still upgrade in order (dpkg reads 27.1 as 27.01)
+
 ## v27.01.208 - 2027-01-02
 
 - VSCP library updated (pinned commit 098e221): event timestamps (`vscp_makeTimeStamp`) are microseconds on all systems (on Linux milliseconds were added to microseconds, on Windows they were seconds); JSON event data must be bytes (0-255), where a larger, negative or fractional value wrapped or was undefined behaviour; dates outside the nanosecond timestamp range (before 1970 in JSON events, after about 2262) are refused
